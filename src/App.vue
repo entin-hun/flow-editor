@@ -1246,10 +1246,16 @@ const buildLifecycleTree = (response: LifecycleTreeResponse) => {
   let yOffset = 0;
   let createdCount = 0;
 
+  // Find the forest entry that actually has inputs to build upstream chain
+  const forestWithInputs = forest.find((entry) => {
+    const tree = entry.lifecycle?.upstream?.tree;
+    return tree && (tree.technosphere_inputs?.length ?? 0) > 0;
+  });
+
   // Process primary input's full upstream chain
-  if (primaryInput && forest[0].lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
+  if (primaryInput && forestWithInputs?.lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
     const visited = new Set<string>();
-    const parentChain = buildChainRecursively(forest[0].lifecycle.upstream.tree, visited, 1, 5);
+    const parentChain = buildChainRecursively(forestWithInputs.lifecycle.upstream.tree, visited, 1, 5);
 
     let lastNode: ResourceNode | ProcessNode | undefined = primaryInput;
     let currentX = baseX - 400;
