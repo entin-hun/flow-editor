@@ -2,7 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { DependencyEngine } from "@baklavajs/engine";
 import { BaklavaEditor, Components, setNodePosition, useBaklava } from "@baklavajs/renderer-vue";
-import type { NodeInterface, AbstractNode } from "@baklavajs/core";
+import type { NodeInterface } from "@baklavajs/core";
 import Idef0Node from "./components/Idef0Node.vue";
 import ResourceNodeVue from "./components/ResourceNode.vue";
 import { ProcessNode } from "./nodes/ProcessNode";
@@ -957,22 +957,23 @@ type LifecycleTreeNode = {
   activity: {
     uuid: string;
     name: string;
-    location: string;
-    unit: string;
-    product: string;
-    database: string;
+    location?: string;
+    unit?: string;
+    product?: string | null;
+    database?: string;
   };
-  production: {
-    product: string;
-    amount: number;
-    unit: string;
-  };
+  production?: {
+    product?: string | null;
+    amount?: number;
+    unit?: string;
+  } | null;
   technosphere_inputs?: Array<{
     uuid: string;
     amount: number;
-    unit: string;
-    location: string;
-    database: string;
+    unit?: string;
+    location?: string;
+    database?: string;
+    product?: string | null;
     child?: LifecycleTreeNode;
   }>;
   depth?: number;
@@ -997,13 +998,6 @@ type LifecycleTreeResponse = {
   }>;
 };
 
-interface TreeNodeContext {
-  processNode: ProcessNode;
-  nodePositions: Map<string, { x: number; y: number }>;
-  usedY: number;
-  baseY: number;
-}
-
 const isProductionMaterial = (productName: string): boolean => {
   const lowerName = productName.toLowerCase();
   
@@ -1018,6 +1012,7 @@ const isProductionMaterial = (productName: string): boolean => {
   
   // Include: feed, crops, agricultural, food products
   const includeKeywords = [
+    'yarn', 'fibre',
     'feed', 'grain', 'silage', 'hay', 'straw',
     'maize', 'barley', 'wheat', 'oat', 'soy', 'alfalfa', 'grass',
     'crop', 'seed',
@@ -1040,6 +1035,142 @@ const isProductionMaterial = (productName: string): boolean => {
   return false;
 };
 
+type LifecycleMaterial = {
+  product: string;
+  amount: number;
+};
+
+const getTopLevelPrimaryMaterials = (response: LifecycleTreeResponse): LifecycleMaterial[] => {
+  const materials: LifecycleMaterial[] = [];
+  const seen = new Set<string>();
+
+  response.forest.forEach((entry) => {
+    const tree = entry.lifecycle?.upstream?.tree;
+    const inputs = tree?.technosphere_inputs ?? [];
+    inputs.forEach((input) => {
+      if (input.amount <= 0 || !input.child) return;
+      const productRaw = input.child.production?.product ?? input.child.activity?.product ?? input.product;
+      const product = typeof productRaw === "string" ? productRaw.trim() : "";
+      if (!product || !isProductionMaterial(product)) return;
+      const key = product.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      materials.push({ product, amount: input.amount });
+    });
+  });
+
+  return materials;
+};
+
+const resourceFeedsProcess = (graph: any, resource: ResourceNode, process: ProcessNode) => {
+  const output = Object.values(resource.outputs || {})[0] as NodeInterface<unknown> | undefined;
+  if (!output) return false;
+  const processInputs = new Set(Object.values(process.inputs || {}));
+  return graph.connections.some((c: any) => c.from === output && processInputs.has(c.to));
+};
+
+const ensureResourceConnectedToProcess = (graph: any, resource: ResourceNode, process: ProcessNode) => {
+  const output = Object.values(resource.outputs || {})[0] as NodeInterface<unknown> | undefined;
+  if (!output) return;
+  const processInputs = new Set(Object.values(process.inputs || {}));
+  const alreadyConnected = graph.connections.some((c: any) => c.from === output && processInputs.has(c.to));
+  if (alreadyConnected) return;
+
+  const existingInputs = Object.values(process.inputs).filter((intf) => getMeta(intf)?.location === "left");
+  const processInput = process.addFlowInterface(`Input ${existingInputs.length + 1}`, "material", "input");
+  if (processInput) {
+    graph.addConnection(output, processInput);
+  }
+};
+
+// Helper function to generate intelligent process name from activity/product
+const generateProcessName = (activity: any, product: string): string => {
+  if (activity?.name) {
+    const name = activity.name.split(" | ")[0]?.trim() ?? "";
+    if (name.length > 0) return name;
+  }
+  
+  // Heuristic: infer verb from product name
+  const productLower = product.toLowerCase();
+  if (productLower.includes("flour")) return "Milling";
+  if (productLower.includes("dough")) return "Kneading";
+  if (productLower.includes("bread")) return "Baking";
+  if (productLower.includes("cheese")) return "Cheese Making";
+  if (productLower.includes("milk")) return "Processing";
+  if (productLower.includes("butter")) return "Churning";
+  if (productLower.includes("yogurt")) return "Fermentation";
+  if (productLower.includes("jam")) return "Cooking";
+  if (productLower.includes("juice")) return "Pressing";
+  if (productLower.includes("oil")) return "Pressing";
+  if (productLower.includes("sugar")) return "Refining";
+  if (productLower.includes("starch")) return "Extraction";
+  if (productLower.includes("dried")) return "Drying";
+  if (productLower.includes("roasted")) return "Roasting";
+  
+  // Default to generic transformation
+  return "Processing";
+};
+
+// Recursively build chain of resources and processes
+type ChainNode = {
+  type: "resource" | "process";
+  node: ResourceNode | ProcessNode;
+  product: string;
+  amount: number;
+};
+
+const buildChainRecursively = (
+  tree: any,
+  visited: Set<string>,
+  depth: number,
+  maxDepth: number = 5
+): ChainNode[] => {
+  if (depth >= maxDepth) return [];
+  if (!tree) return [];
+
+  const chain: ChainNode[] = [];
+  const inputs = tree.technosphere_inputs ?? [];
+
+  inputs.forEach((input: any) => {
+    if (input.amount <= 0 || !input.child) return;
+
+    const productRaw = input.child.production?.product ?? input.child.activity?.product ?? input.product;
+    const product = typeof productRaw === "string" ? productRaw.trim() : "";
+    if (!product || !isProductionMaterial(product)) return;
+
+    const key = `${product.toLowerCase()}_${depth}`;
+    if (visited.has(key)) return;
+    visited.add(key);
+
+    // Add this resource to chain
+    const resourceNode = graph.addNode(new ResourceNode("input"));
+    if (resourceNode) {
+      (resourceNode as any).title = product;
+      (resourceNode as any).fields = {
+        ...((resourceNode as any).fields || {}),
+        inputQuantity: input.amount,
+      };
+      chain.push({ type: "resource", node: resourceNode, product, amount: input.amount });
+
+      // If this input has its own inputs, create intermediate process
+      if (input.child.lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
+        const processName = generateProcessName(input.child.activity, product);
+        const processNode = graph.addNode(new ProcessNode());
+        if (processNode) {
+          (processNode as any).title = processName;
+          chain.push({ type: "process", node: processNode, product, amount: input.amount });
+
+          // Recursively process child's inputs
+          const childChain = buildChainRecursively(input.child.lifecycle.upstream.tree, visited, depth + 1, maxDepth);
+          chain.push(...childChain);
+        }
+      }
+    }
+  });
+
+  return chain;
+};
+
 const buildLifecycleTree = (response: LifecycleTreeResponse) => {
   const graph = baklava.displayedGraph;
   if (!graph) return;
@@ -1052,122 +1183,149 @@ const buildLifecycleTree = (response: LifecycleTreeResponse) => {
   if (!lifecycle || !lifecycle.upstream || !lifecycle.upstream.tree) return;
 
   const treeRoot = lifecycle.upstream.tree;
-  const processCount = graph.nodes.filter((n) => n.type === "ProcessNode").length;
+  const rootActivityName = (treeRoot.activity.name || "").split(" | ")[0]?.trim();
+  const rootProductName = treeRoot.production?.product || treeRoot.activity.product || "";
 
-  // Create root process node
-  const rootProcess = graph.addNode(new ProcessNode());
-  if (!rootProcess) return;
+  const processNodes = graph.nodes.filter((n: any) => n.type === "ProcessNode") as ProcessNode[];
+  const outputResources = graph.nodes.filter((n: any) => n.type === "ResourceNode" && (n as any).resourceType === "output") as ResourceNode[];
+  const inputResources = graph.nodes.filter((n: any) => n.type === "ResourceNode" && (n as any).resourceType === "input") as ResourceNode[];
 
-  (rootProcess as any).title = treeRoot.activity.name.split(" | ")[0] || `Process ${processCount + 1}`;
-  rootProcess.position = { x: 100, y: 100 };
+  const centralProcess =
+    processNodes.find((n) => n.title === "Folyamat" || n.title === "Process") ||
+    processNodes[0];
+  if (!centralProcess) return;
 
-  // Create output resource (the main product)
-  const outputResource = graph.addNode(new ResourceNode("output"));
-  if (!outputResource) return;
-  (outputResource as any).title = treeRoot.production.product;
-  outputResource.position = { x: 450, y: 100 };
-
-  // Connect root process to output
-  const processOutput = rootProcess.addFlowInterface("Output", "material", "output");
-  const resourceInput = outputResource.addInputPort("Input", "left");
-  if (processOutput && resourceInput) {
-    graph.addConnection(processOutput, resourceInput);
+  if (rootActivityName) {
+    centralProcess.title = rootActivityName;
   }
 
-  // Context for recursive processing
-  const context: TreeNodeContext = {
-    processNode: rootProcess,
-    nodePositions: new Map([[rootProcess.id, { x: 100, y: 100 }]]),
-    usedY: 200,
-    baseY: 200,
-  };
+  const mainOutput =
+    outputResources.find((n: any) => Boolean(n.fields?.lcaAutocompleteMainProduct)) ||
+    outputResources.find((n) => n.title === "Főtermék") ||
+    outputResources.find((n) => {
+      const processOutputs = new Set(Object.values(centralProcess.outputs || {}));
+      const resourceInputs = new Set(Object.values(n.inputs || {}));
+      return graph.connections.some((c: any) => processOutputs.has(c.from) && resourceInputs.has(c.to));
+    }) ||
+    outputResources[0];
 
-  // Process technosphere inputs recursively
-  if (treeRoot.technosphere_inputs) {
-    treeRoot.technosphere_inputs.forEach((input, inputIdx) => {
-      if (input.amount > 0 && input.child && isProductionMaterial(input.child.production.product)) {
-        // Only process positive amounts (ignore negative flows/byproducts) and filter for production materials
-        buildTreeNode(graph, input, inputIdx, rootProcess, context);
+  if (mainOutput && rootProductName) {
+    (mainOutput as any).title = rootProductName;
+  }
+
+  const materials = getTopLevelPrimaryMaterials(response);
+  if (materials.length === 0) {
+    nextTick(() => refreshConnectionCoords());
+    return;
+  }
+
+  const primaryInput =
+    inputResources.find((n) => n.title === "Fő összetevő") ||
+    inputResources.find((n) => resourceFeedsProcess(graph, n, centralProcess)) ||
+    inputResources[0];
+
+  if (primaryInput) {
+    const firstMaterial = materials[0]!;
+    (primaryInput as any).title = firstMaterial.product;
+    (primaryInput as any).fields = {
+      ...((primaryInput as any).fields || {}),
+      inputQuantity: firstMaterial.amount,
+    };
+    ensureResourceConnectedToProcess(graph, primaryInput, centralProcess);
+  }
+
+  const existingInputByTitle = new Map(
+    inputResources.map((n) => [n.title.toLowerCase(), n])
+  );
+
+  const baseX = primaryInput ? primaryInput.position.x : centralProcess.position.x - 280;
+  const baseY = primaryInput ? primaryInput.position.y : centralProcess.position.y + 120;
+  const ignoreIds = [centralProcess.id];
+  if (primaryInput) ignoreIds.push(primaryInput.id);
+
+  let yOffset = 0;
+  let createdCount = 0;
+
+  // Process primary input's full upstream chain
+  if (primaryInput && forest[0].lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
+    const visited = new Set<string>();
+    const parentChain = buildChainRecursively(forest[0].lifecycle.upstream.tree, visited, 1, 5);
+
+    let lastNode: ResourceNode | ProcessNode | undefined = primaryInput;
+    let currentX = baseX - 400;
+    let currentY = baseY;
+
+    parentChain.forEach((chainNode) => {
+      if (!chainNode.node) return;
+
+      yOffset += 1;
+      const x = currentX - (chainNode.type === "process" ? 0 : 140);
+      const y = currentY - yOffset * 180;
+
+      placeNodeAvoidingOverlap(graph, chainNode.node, x, y, "y", [...ignoreIds, ...(lastNode ? [lastNode.id] : [])]);
+
+      // Connect last node to this node
+      if (lastNode) {
+        const lastOutput = Object.values(lastNode.outputs || {})[0] as NodeInterface<unknown> | undefined;
+        let nextInput: NodeInterface<unknown> | undefined;
+
+        if (chainNode.type === "process") {
+          const proc = chainNode.node as ProcessNode;
+          const inputs = Object.values(proc.inputs || {});
+          nextInput = inputs.find((i) => getMeta(i)?.location === "left") ?? inputs[0];
+          if (!nextInput) {
+            nextInput = proc.addFlowInterface("Input 1", "material", "input");
+          }
+        } else {
+          nextInput = Object.values(chainNode.node.inputs || {})[0];
+          if (!nextInput) {
+            const res = chainNode.node as ResourceNode;
+            nextInput = res.addFlowInterface("Input 1", "material", "input");
+          }
+        }
+
+        if (lastOutput && nextInput) {
+          graph.addConnection(lastOutput, nextInput);
+        }
       }
+
+      lastNode = chainNode.node;
+      createdCount += 1;
     });
   }
 
-  spawnedNodeIds.add(rootProcess.id);
-  spawnedNodeIds.add(outputResource.id);
-  spawnVer.value++;
+  // Add sibling materials (non-primary)
+  materials.slice(1).forEach((material, index) => {
+    const key = material.product.toLowerCase();
+    const existing = existingInputByTitle.get(key);
+    const node = existing ?? graph.addNode(new ResourceNode("input"));
+    if (!node) return;
+
+    (node as any).title = material.product;
+    (node as any).fields = {
+      ...((node as any).fields || {}),
+      inputQuantity: material.amount,
+    };
+
+    if (!existing) {
+      createdCount += 1;
+      const startX = baseX;
+      const startY = baseY + (index + 1) * 140;
+      placeNodeAvoidingOverlap(graph, node, startX, startY, "y", ignoreIds);
+      existingInputByTitle.set(key, node);
+    }
+
+    ensureResourceConnectedToProcess(graph, node, centralProcess);
+  });
+
+  if (createdCount > 0) {
+    spawnVer.value++;
+  }
 
   nextTick(() => {
     const delays = [0, 120, 280];
     delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
   });
-};
-
-const buildTreeNode = (
-  graph: any,
-  input: {
-    uuid: string;
-    amount: number;
-    unit: string;
-    location: string;
-    database: string;
-    child?: LifecycleTreeNode;
-  },
-  inputIdx: number,
-  parentProcess: ProcessNode,
-  context: TreeNodeContext
-): void => {
-  if (!input.child) return;
-
-  const child = input.child;
-
-  // Create input resource for this input
-  const inputResource = graph.addNode(new ResourceNode("input"));
-  if (!inputResource) return;
-
-  (inputResource as any).title = child.production.product;
-  (inputResource as AbstractNode & { inputQuantity?: number }).inputQuantity = input.amount;
-
-  // Position input resources vertically
-  const inputX = 100;
-  const inputY = context.usedY;
-  inputResource.position = { x: inputX, y: inputY };
-  context.usedY += 150;
-
-  // Create process node for this child activity
-  const childProcess = graph.addNode(new ProcessNode());
-  if (!childProcess) return;
-
-  (childProcess as any).title = child.activity.name.split(" | ")[0] || child.production.product;
-
-  const processX = 400;
-  const processY = inputY;
-  childProcess.position = { x: processX, y: processY };
-
-  // Connect input resource to child process
-  const childProcessInput = childProcess.addFlowInterface("Input", "material", "input");
-  const inputResourceOutput = inputResource.addOutputPort("Output", "right");
-  if (childProcessInput && inputResourceOutput) {
-    graph.addConnection(inputResourceOutput, childProcessInput);
-  }
-
-  // Connect child process to parent process
-  const childProcessOutput = childProcess.addFlowInterface("Output", "material", "output");
-  const parentProcessInput = parentProcess.addFlowInterface(`Input ${inputIdx + 1}`, "material", "input");
-  if (childProcessOutput && parentProcessInput) {
-    graph.addConnection(childProcessOutput, parentProcessInput);
-  }
-
-  spawnedNodeIds.add(inputResource.id);
-  spawnedNodeIds.add(childProcess.id);
-
-  // Recursively process this child's technosphere inputs
-  if (child.technosphere_inputs) {
-    child.technosphere_inputs.forEach((grandchildInput, grandchildIdx) => {
-      if (grandchildInput.amount > 0 && grandchildInput.child && isProductionMaterial(grandchildInput.child.production.product)) {
-        buildTreeNode(graph, grandchildInput, grandchildIdx, childProcess, context);
-      }
-    });
-  }
 };
 
 const autoArrangeNodes = () => {
