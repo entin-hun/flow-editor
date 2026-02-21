@@ -1090,8 +1090,17 @@ const generateProcessName = (activity: any, product: string): string => {
     if (name.length > 0) return name;
   }
   
-  // Heuristic: infer verb from product name
+  // Heuristic: infer verb from product name or activity
   const productLower = product.toLowerCase();
+  const activityLower = activity?.name?.toLowerCase() ?? "";
+  
+  // Check activity name first  
+  if (activityLower.includes("cooking")) return "Cooking";
+  if (activityLower.includes("baking")) return "Baking";
+  if (activityLower.includes("roasting")) return "Roasting";
+  if (activityLower.includes("drying")) return "Drying";
+  if (activityLower.includes("milling")) return "Milling";
+  if (activityLower.includes("grinding")) return "Grinding";
   if (productLower.includes("flour")) return "Milling";
   if (productLower.includes("dough")) return "Kneading";
   if (productLower.includes("bread")) return "Baking";
@@ -1136,33 +1145,58 @@ const buildChainRecursively = (
 
     const productRaw = input.child.production?.product ?? input.child.activity?.product ?? input.product;
     const product = typeof productRaw === "string" ? productRaw.trim() : "";
-    if (!product || !isProductionMaterial(product)) return;
+    if (!product) return;
+
+    // For depth 1 (direct inputs to root), allow all products
+    // For deeper levels, keep filtering to production materials only
+    const isDirectInput = depth === 1;
+    if (!isDirectInput && !isProductionMaterial(product)) return;
 
     const key = `${product.toLowerCase()}_${depth}`;
     if (visited.has(key)) return;
     visited.add(key);
 
-    // Add this resource to chain
-    const resourceNode = graph.addNode(new ResourceNode("input"));
-    if (resourceNode) {
-      (resourceNode as any).title = product;
-      (resourceNode as any).fields = {
-        ...((resourceNode as any).fields || {}),
-        inputQuantity: input.amount,
-      };
-      chain.push({ type: "resource", node: resourceNode, product, amount: input.amount });
+    // For processing steps (like "Cooking"), create as ProcessNode instead of ResourceNode
+    const isProcessingStep = ["cooking", "baking", "roasting", "drying", "milling", "grinding", "pressing", "fermentation", "churning", "kneading"].some(
+      (keyword) => product.toLowerCase().includes(keyword)
+    );
 
-      // If this input has its own inputs, create intermediate process
-      if (input.child.lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
-        const processName = generateProcessName(input.child.activity, product);
-        const processNode = graph.addNode(new ProcessNode());
-        if (processNode) {
-          (processNode as any).title = processName;
-          chain.push({ type: "process", node: processNode, product, amount: input.amount });
+    if (isProcessingStep) {
+      // Create as ProcessNode for processing steps
+      const processNode = graph.addNode(new ProcessNode());
+      if (processNode) {
+        (processNode as any).title = generateProcessName(input.child.activity, product);
+        chain.push({ type: "process", node: processNode, product, amount: input.amount });
 
-          // Recursively process child's inputs
+        // Recursively process child's inputs
+        if (input.child.lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
           const childChain = buildChainRecursively(input.child.lifecycle.upstream.tree, visited, depth + 1, maxDepth);
           chain.push(...childChain);
+        }
+      }
+    } else {
+      // Create as ResourceNode for materials
+      const resourceNode = graph.addNode(new ResourceNode("input"));
+      if (resourceNode) {
+        (resourceNode as any).title = product;
+        (resourceNode as any).fields = {
+          ...((resourceNode as any).fields || {}),
+          inputQuantity: input.amount,
+        };
+        chain.push({ type: "resource", node: resourceNode, product, amount: input.amount });
+
+        // If this input has its own inputs, create intermediate process
+        if (input.child.lifecycle?.upstream?.tree?.technosphere_inputs?.length > 0) {
+          const processName = generateProcessName(input.child.activity, product);
+          const processNode = graph.addNode(new ProcessNode());
+          if (processNode) {
+            (processNode as any).title = processName;
+            chain.push({ type: "process", node: processNode, product, amount: input.amount });
+
+            // Recursively process child's inputs
+            const childChain = buildChainRecursively(input.child.lifecycle.upstream.tree, visited, depth + 1, maxDepth);
+            chain.push(...childChain);
+          }
         }
       }
     }

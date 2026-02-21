@@ -1,1 +1,701 @@
-{"query":"Bread, French bread, baguette, at plant","mode":"upstream","combine_matches":true,"roots_count":5,"forest":[{"selected_root":{"service":"agribalyse","uuid":"fba8e160-f225-3851-97c0-b1593a5384bf","activity_name":"Bread, French bread, baguette, at plant/FR U","production_name":"Bread, French bread, baguette, at plant/FR U","base_score":0.86,"selection_score":1.3,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},"lifecycle":{"service":"agribalyse","root_uuid":"fba8e160-f225-3851-97c0-b1593a5384bf","mode":"upstream","max_depth":2,"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"timestamp":1771714963.5578082,"upstream":{"service":"agribalyse","root_uuid":"fba8e160-f225-3851-97c0-b1593a5384bf","max_depth":2,"biosphere_filter":{"names":[],"mode":"contains","case_sensitive":false},"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"stats":{"nodes_visited":1,"cycles_detected":0,"truncated_children_count":0},"tree":{"activity":{"uuid":"fba8e160-f225-3851-97c0-b1593a5384bf","name":"Bread, French bread, baguette, at plant/FR U","product":"Bread, French bread, baguette, at plant/FR U"},"production":null,"technosphere_inputs":[],"depth":0}}}},{"selected_root":{"service":"agribalyse","uuid":"07f1b05c-bb66-3e24-a42f-b43b10d79b09","activity_name":"Bread, French bread (baguette or ball), with yeast, at plant/FR U","production_name":"Bread, French bread (baguette or ball), with yeast, at plant/FR U","base_score":0.80883,"selection_score":1.24883,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},"lifecycle":{"service":"agribalyse","root_uuid":"07f1b05c-bb66-3e24-a42f-b43b10d79b09","mode":"upstream","max_depth":2,"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"timestamp":1771714963.5605266,"upstream":{"service":"agribalyse","root_uuid":"07f1b05c-bb66-3e24-a42f-b43b10d79b09","max_depth":2,"biosphere_filter":{"names":[],"mode":"contains","case_sensitive":false},"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"stats":{"nodes_visited":1,"cycles_detected":0,"truncated_children_count":0},"tree":{"activity":{"uuid":"07f1b05c-bb66-3e24-a42f-b43b10d79b09","name":"Bread, French bread (baguette or ball), with yeast, at plant/FR U","product":"Bread, French bread (baguette or ball), with yeast, at plant/FR U"},"production":null,"technosphere_inputs":[],"depth":0}}}},{"selected_root":{"service":"agribalyse","uuid":"fb01c01d-2e05-319d-8dfe-414711d11c22","activity_name":"Bread, French bread, baguette, unsalted, at plant/FR U","production_name":"Bread, French bread, baguette, unsalted, at plant/FR U","base_score":0.80589,"selection_score":1.24589,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},"lifecycle":{"service":"agribalyse","root_uuid":"fb01c01d-2e05-319d-8dfe-414711d11c22","mode":"upstream","max_depth":2,"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"timestamp":1771714963.5612712,"upstream":{"service":"agribalyse","root_uuid":"fb01c01d-2e05-319d-8dfe-414711d11c22","max_depth":2,"biosphere_filter":{"names":[],"mode":"contains","case_sensitive":false},"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"stats":{"nodes_visited":1,"cycles_detected":0,"truncated_children_count":0},"tree":{"activity":{"uuid":"fb01c01d-2e05-319d-8dfe-414711d11c22","name":"Bread, French bread, baguette, unsalted, at plant/FR U","product":"Bread, French bread, baguette, unsalted, at plant/FR U"},"production":null,"technosphere_inputs":[],"depth":0}}}},{"selected_root":{"service":"agribalyse","uuid":"0b0ccde8-da24-30bd-86e6-68c535f64ec2","activity_name":"Country-style bread, French bread (baguette or ball), at plant/FR U","production_name":"Country-style bread, French bread (baguette or ball), at plant/FR U","base_score":0.79662,"selection_score":1.23662,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},"lifecycle":{"service":"agribalyse","root_uuid":"0b0ccde8-da24-30bd-86e6-68c535f64ec2","mode":"upstream","max_depth":2,"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"timestamp":1771714963.5623515,"upstream":{"service":"agribalyse","root_uuid":"0b0ccde8-da24-30bd-86e6-68c535f64ec2","max_depth":2,"biosphere_filter":{"names":[],"mode":"contains","case_sensitive":false},"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"stats":{"nodes_visited":1,"cycles_detected":0,"truncated_children_count":0},"tree":{"activity":{"uuid":"0b0ccde8-da24-30bd-86e6-68c535f64ec2","name":"Country-style bread, French bread (baguette or ball), at plant/FR U","product":"Country-style bread, French bread (baguette or ball), at plant/FR U"},"production":null,"technosphere_inputs":[],"depth":0}}}},{"selected_root":{"service":"agribalyse","uuid":"1ed38638-6159-3a4f-8683-82c6b7638db6","activity_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant","production_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U","base_score":0.79487,"selection_score":1.23487,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},"lifecycle":{"service":"agribalyse","root_uuid":"1ed38638-6159-3a4f-8683-82c6b7638db6","mode":"upstream","max_depth":2,"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"timestamp":1771714963.5629303,"upstream":{"service":"agribalyse","root_uuid":"1ed38638-6159-3a4f-8683-82c6b7638db6","max_depth":2,"biosphere_filter":{"names":[],"mode":"contains","case_sensitive":false},"limits":{"max_children_per_node":15,"min_abs_amount":0.01},"stats":{"nodes_visited":7,"cycles_detected":0,"truncated_children_count":0},"tree":{"activity":{"uuid":"1ed38638-6159-3a4f-8683-82c6b7638db6","name":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant","product":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant"},"production":{"product":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U","amount":1.0},"technosphere_inputs":[{"uuid":"6334044b-3576-3a16-9b6e-e7d1b50b3602","name":"Cooking, industrial, 1kg of cooked product/ FR U","amount":1.0,"product":"Cooking, industrial, 1kg of cooked product/ FR U","child":{"activity":{"uuid":"6334044b-3576-3a16-9b6e-e7d1b50b3602","name":"Cooking, industrial, 1kg of cooked product/ FR U","product":"Cooking, industrial, 1kg of cooked product/ FR U"},"production":null,"technosphere_inputs":[],"depth":1}},{"uuid":"943140a2-a025-3fcf-91df-c3328fb994e2","name":"Water, municipal/FR U","amount":0.307,"product":"Water, municipal/FR U","child":{"activity":{"uuid":"943140a2-a025-3fcf-91df-c3328fb994e2","name":"Water, municipal/FR U","product":"Water, municipal/FR U"},"production":null,"technosphere_inputs":[],"depth":1}},{"uuid":"c3b2e587-0abe-3220-aeb8-176cb0b8c131","name":"Sesame seed, consumption mix/FR U","amount":0.177,"product":"Sesame seed, consumption mix/FR U","child":{"activity":{"uuid":"c3b2e587-0abe-3220-aeb8-176cb0b8c131","name":"Sesame seed, consumption mix/FR U","product":"Sesame seed, consumption mix/FR U"},"production":null,"technosphere_inputs":[],"depth":1}},{"uuid":"3d2750bb-9943-33e2-a905-d63ed3ffa463","name":"Linseed, consumption mix/FR U","amount":0.0531,"product":"Linseed, consumption mix/FR U","child":{"activity":{"uuid":"3d2750bb-9943-33e2-a905-d63ed3ffa463","name":"Linseed, consumption mix/FR U","product":"Linseed, consumption mix/FR U"},"production":null,"technosphere_inputs":[],"depth":1}},{"uuid":"5b472f31-10d0-38ce-a480-5550398c508a","name":"White sugar, production, at plant/FR U","amount":0.0239,"product":"White sugar, production, at plant/FR U","child":{"activity":{"uuid":"5b472f31-10d0-38ce-a480-5550398c508a","name":"White sugar, production, at plant/FR U","product":"White sugar, production, at plant/FR U"},"production":null,"technosphere_inputs":[],"depth":1}}],"depth":0}}}}],"timestamp":"2026-02-21T23:02:43.582491","candidates":[{"service":"agribalyse","uuid":"fba8e160-f225-3851-97c0-b1593a5384bf","activity_name":"Bread, French bread, baguette, at plant/FR U","production_name":"Bread, French bread, baguette, at plant/FR U","base_score":0.86,"selection_score":1.3,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},{"service":"agribalyse","uuid":"07f1b05c-bb66-3e24-a42f-b43b10d79b09","activity_name":"Bread, French bread (baguette or ball), with yeast, at plant/FR U","production_name":"Bread, French bread (baguette or ball), with yeast, at plant/FR U","base_score":0.80883,"selection_score":1.24883,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},{"service":"agribalyse","uuid":"fb01c01d-2e05-319d-8dfe-414711d11c22","activity_name":"Bread, French bread, baguette, unsalted, at plant/FR U","production_name":"Bread, French bread, baguette, unsalted, at plant/FR U","base_score":0.80589,"selection_score":1.24589,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},{"service":"agribalyse","uuid":"0b0ccde8-da24-30bd-86e6-68c535f64ec2","activity_name":"Country-style bread, French bread (baguette or ball), at plant/FR U","production_name":"Country-style bread, French bread (baguette or ball), at plant/FR U","base_score":0.79662,"selection_score":1.23662,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},{"service":"agribalyse","uuid":"1ed38638-6159-3a4f-8683-82c6b7638db6","activity_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant","production_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U","base_score":0.79487,"selection_score":1.23487,"penalty":0.0,"bonus":0.44,"anchor_overlap":2,"query_overlap":4},{"service":"agribalyse","uuid":"bf130559-325d-3e1c-8f47-16cd0be90e55","activity_name":"Bread, French bread, ball, 400g, at plant/FR U","production_name":"Bread, French bread, ball, 400g, at plant/FR U","base_score":0.78238,"selection_score":1.12238,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"a9e153c1-453d-352c-a42b-555d310fd7d6","activity_name":"Sandwich made with French bread, pâté and pickles, at plant/FR U","production_name":"Sandwich made with French bread, pâté and pickles, at plant/FR U","base_score":0.76933,"selection_score":1.10933,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"7d05162e-5894-3ac2-9689-53e6c5b04a8c","activity_name":"Sandwich made with French bread, camembert cheese and butter, at plant/FR U","production_name":"Sandwich made with French bread, camembert cheese and butter, at plant/FR U","base_score":0.76902,"selection_score":1.10902,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"b06963ef-2e8c-3ed5-8395-3a2de211ce02","activity_name":"Sandwich made with French bread, dry sausage and butter, at plant/FR U","production_name":"Sandwich made with French bread, dry sausage and butter, at plant/FR U","base_score":0.76865,"selection_score":1.10865,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"538d135f-8851-30ff-a839-994d04052b90","activity_name":"Sandwich made with French bread, ham and butter, at plant/FR U","production_name":"Sandwich made with French bread, ham and butter, at plant/FR U","base_score":0.76459,"selection_score":1.10459,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"fc1818ef-c2d3-36de-988d-31569bf49b55","activity_name":"Sandwich made with French bread, kebab and raw vegetables, at plant","production_name":"Sandwich made with French bread, kebab and raw vegetables, at plant/FR U","base_score":0.76034,"selection_score":1.10034,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"fe44d327-8d76-3a1b-bc99-a3520c117bf4","activity_name":"Sandwich made with French bread, tuna, sweet corn and raw vegetables, at plant","production_name":"Sandwich made with French bread, tuna, sweet corn and raw vegetables, at plant/FR U","base_score":0.75328,"selection_score":1.09328,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"dc8619d1-b450-3771-9301-fa39844413a5","activity_name":"Sandwich made with French bread, ham and emmental cheese, at plant","production_name":"Sandwich made with French bread, ham and emmental cheese, at plant/FR U","base_score":0.75283,"selection_score":1.09283,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"8e387b42-aa6c-32ca-b3c6-e8a0c893e14e","activity_name":"Sandwich made with French bread, hard-boiled egg, raw vegetables (tomato and lettuce) and butter, at plant/FR U","production_name":"Sandwich made with French bread, hard-boiled egg, raw vegetables (tomato and lettuce) and butter, at plant/FR U","base_score":0.75267,"selection_score":1.09267,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"9f302c3a-ce7e-34a3-9dd4-409ca968a25c","activity_name":"Sandwich made with French bread, egg, raw vegetables (tomato and lettuce) and mayonnaise, at plant/FR U","production_name":"Sandwich made with French bread, egg, raw vegetables (tomato and lettuce) and mayonnaise, at plant/FR U","base_score":0.75192,"selection_score":1.09192,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"bbad2e23-397c-33cf-b6d5-382d2394eab7","activity_name":"Sandwich made with French bread, ham, emmental cheese and butter, at plant/FR U","production_name":"Sandwich made with French bread, ham, emmental cheese and butter, at plant/FR U","base_score":0.75124,"selection_score":1.09124,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"54d8a15d-9939-3d6a-8719-1a6a5684f31b","activity_name":"Sandwich made with French bread, tuna, raw vegetables (tomato and lettuce) and mayonnaise, at plant","production_name":"Sandwich made with French bread, tuna, raw vegetables (tomato and lettuce) and mayonnaise, at plant/FR U","base_score":0.75074,"selection_score":1.09074,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"4136c868-5e66-3d87-af03-04d04c57a6e7","activity_name":"Sandwich made with French bread, turkey, raw vegetables (lettuce & tomato) and mayonnaise, at plant","production_name":"Sandwich made with French bread, turkey, raw vegetables (lettuce & tomato) and mayonnaise, at plant/FR U","base_score":0.74939,"selection_score":1.08939,"penalty":0.0,"bonus":0.34,"anchor_overlap":1,"query_overlap":3},{"service":"agribalyse","uuid":"cc82da88-25db-35d1-96d3-b4e84d5ecbae","activity_name":"Brear (baguette or ball), made with type T55-T110 flour, at plant/FR U","production_name":"Brear (baguette or ball), made with type T55-T110 flour, at plant/FR U","base_score":0.78,"selection_score":1.04,"penalty":0.0,"bonus":0.26,"anchor_overlap":1,"query_overlap":2},{"service":"agribalyse","uuid":"1ff744f2-4e6c-37ab-9c7d-d8824944fddf","activity_name":"Bread, French bread, baguette, unsalted, processed in FR | Ambient (short) | Paper | at supermarket","production_name":"Bread, French bread, baguette, unsalted, processed in FR | Ambient (short) | Paper | at supermarket/FR","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"agribalyse","uuid":"a57ccc9a-4ab0-382e-8e73-575630862ed5","activity_name":"Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | at supermarket","production_name":"Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | at supermarket/FR","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"agribalyse","uuid":"475baedf-1d18-372b-9ff4-ba520a9637ed","activity_name":"Bread, French bread, baguette, unsalted, processed in FR | Ambient (short) | Paper | No preparation | at consumer","production_name":"Bread, French bread, baguette, unsalted, processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7007]","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"agribalyse","uuid":"dc86333e-fe83-3fe7-94ca-7dfa281b8433","activity_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, processed in FR | Ambient (short) | Paper | at supermarket","production_name":"Bread, French bread, (baguette or ball), multigrain, from bakery, processed in FR | Ambient (short) | Paper | at supermarket/FR","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"agribalyse","uuid":"34589eb4-8b15-31df-96aa-b691371688ed","activity_name":"Bread, French bread, baguette, processed in FR | Ambient (short) | Paper | No preparation | at consumer","production_name":"Bread, French bread, baguette, processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7001]","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"agribalyse","uuid":"59d1210a-6c7b-302e-917a-2f19728010e0","activity_name":"Bread, French bread, baguette, processed in FR | Ambient (short) | Paper | at supermarket","production_name":"Bread, French bread, baguette, processed in FR | Ambient (short) | Paper | at supermarket/FR","base_score":0.78,"selection_score":1.04,"penalty":0.18,"bonus":0.44,"anchor_overlap":2,"query_overlap":3},{"service":"ecoinvent_3_12_cutoff_fixed","uuid":"8432b2bb-817e-3dfc-bb46-1c856c434929","activity_name":"wheat grain production | wheat grain | Cutoff, U","production_name":"wheat grain","base_score":0.63854,"selection_score":0.37854,"penalty":0.54,"bonus":0.28,"anchor_overlap":0,"query_overlap":0},{"service":"ecoinvent_3_12_cutoff_fixed","uuid":"10724b9e-d3a8-3140-b0da-1f306de1bb45","activity_name":"wheat grain production, spring, organic, plain region | wheat grain, organic | Cutoff, U","production_name":"wheat grain, organic","base_score":0.63575,"selection_score":0.37575,"penalty":0.54,"bonus":0.28,"anchor_overlap":0,"query_overlap":0},{"service":"ecoinvent_3_12_cutoff_fixed","uuid":"8f5ace0d-27df-3efc-b7e2-626bb137a5e5","activity_name":"wheat grain production, spring, organic, mountain region | straw, organic | Cutoff, U","production_name":"straw, organic","base_score":0.63831,"selection_score":0.25831,"penalty":0.66,"bonus":0.28,"anchor_overlap":0,"query_overlap":0},{"service":"ecoinvent_3_12_cutoff_fixed","uuid":"86003e20-2b78-3ba6-8926-bb70262f78e1","activity_name":"wheat grain production, Swiss integrated production, extensive | straw | Cutoff, U","production_name":"straw","base_score":0.63521,"selection_score":0.25521,"penalty":0.66,"bonus":0.28,"anchor_overlap":0,"query_overlap":0}]}
+{
+    "query": "Country-style bread, French bread (baguette or ball), at plant",
+    "mode": "upstream",
+    "combine_matches": true,
+    "roots_count": 5,
+    "forest": [
+        {
+            "selected_root": {
+                "service": "agribalyse",
+                "uuid": "0b0ccde8-da24-30bd-86e6-68c535f64ec2",
+                "activity_name": "Country-style bread, French bread (baguette or ball), at plant/FR U",
+                "production_name": "Country-style bread, French bread (baguette or ball), at plant/FR U",
+                "base_score": 0.86,
+                "selection_score": 1.3,
+                "penalty": 0.0,
+                "bonus": 0.44,
+                "anchor_overlap": 5,
+                "query_overlap": 7
+            },
+            "lifecycle": {
+                "service": "agribalyse",
+                "root_uuid": "0b0ccde8-da24-30bd-86e6-68c535f64ec2",
+                "mode": "upstream",
+                "max_depth": 2,
+                "limits": {
+                    "max_children_per_node": 15,
+                    "min_abs_amount": 0.01
+                },
+                "timestamp": 1771715662.5740914,
+                "upstream": {
+                    "service": "agribalyse",
+                    "root_uuid": "0b0ccde8-da24-30bd-86e6-68c535f64ec2",
+                    "max_depth": 2,
+                    "biosphere_filter": {
+                        "names": [],
+                        "mode": "contains",
+                        "case_sensitive": false
+                    },
+                    "limits": {
+                        "max_children_per_node": 15,
+                        "min_abs_amount": 0.01
+                    },
+                    "stats": {
+                        "nodes_visited": 1,
+                        "cycles_detected": 0,
+                        "truncated_children_count": 0
+                    },
+                    "tree": {
+                        "activity": {
+                            "uuid": "0b0ccde8-da24-30bd-86e6-68c535f64ec2",
+                            "name": "Country-style bread, French bread (baguette or ball), at plant/FR U",
+                            "product": "Country-style bread, French bread (baguette or ball), at plant/FR U"
+                        },
+                        "production": null,
+                        "technosphere_inputs": [],
+                        "depth": 0
+                    }
+                }
+            }
+        },
+        {
+            "selected_root": {
+                "service": "agribalyse",
+                "uuid": "07f1b05c-bb66-3e24-a42f-b43b10d79b09",
+                "activity_name": "Bread, French bread (baguette or ball), with yeast, at plant/FR U",
+                "production_name": "Bread, French bread (baguette or ball), with yeast, at plant/FR U",
+                "base_score": 0.79508,
+                "selection_score": 1.23508,
+                "penalty": 0.0,
+                "bonus": 0.44,
+                "anchor_overlap": 3,
+                "query_overlap": 5
+            },
+            "lifecycle": {
+                "service": "agribalyse",
+                "root_uuid": "07f1b05c-bb66-3e24-a42f-b43b10d79b09",
+                "mode": "upstream",
+                "max_depth": 2,
+                "limits": {
+                    "max_children_per_node": 15,
+                    "min_abs_amount": 0.01
+                },
+                "timestamp": 1771715662.5747042,
+                "upstream": {
+                    "service": "agribalyse",
+                    "root_uuid": "07f1b05c-bb66-3e24-a42f-b43b10d79b09",
+                    "max_depth": 2,
+                    "biosphere_filter": {
+                        "names": [],
+                        "mode": "contains",
+                        "case_sensitive": false
+                    },
+                    "limits": {
+                        "max_children_per_node": 15,
+                        "min_abs_amount": 0.01
+                    },
+                    "stats": {
+                        "nodes_visited": 1,
+                        "cycles_detected": 0,
+                        "truncated_children_count": 0
+                    },
+                    "tree": {
+                        "activity": {
+                            "uuid": "07f1b05c-bb66-3e24-a42f-b43b10d79b09",
+                            "name": "Bread, French bread (baguette or ball), with yeast, at plant/FR U",
+                            "product": "Bread, French bread (baguette or ball), with yeast, at plant/FR U"
+                        },
+                        "production": null,
+                        "technosphere_inputs": [],
+                        "depth": 0
+                    }
+                }
+            }
+        },
+        {
+            "selected_root": {
+                "service": "agribalyse",
+                "uuid": "ab092f0a-f204-3640-9cf2-4cee13b9c400",
+                "activity_name": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U",
+                "production_name": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U",
+                "base_score": 0.78665,
+                "selection_score": 1.22665,
+                "penalty": 0.0,
+                "bonus": 0.44,
+                "anchor_overlap": 3,
+                "query_overlap": 4
+            },
+            "lifecycle": {
+                "service": "agribalyse",
+                "root_uuid": "ab092f0a-f204-3640-9cf2-4cee13b9c400",
+                "mode": "upstream",
+                "max_depth": 2,
+                "limits": {
+                    "max_children_per_node": 15,
+                    "min_abs_amount": 0.01
+                },
+                "timestamp": 1771715662.575292,
+                "upstream": {
+                    "service": "agribalyse",
+                    "root_uuid": "ab092f0a-f204-3640-9cf2-4cee13b9c400",
+                    "max_depth": 2,
+                    "biosphere_filter": {
+                        "names": [],
+                        "mode": "contains",
+                        "case_sensitive": false
+                    },
+                    "limits": {
+                        "max_children_per_node": 15,
+                        "min_abs_amount": 0.01
+                    },
+                    "stats": {
+                        "nodes_visited": 1,
+                        "cycles_detected": 0,
+                        "truncated_children_count": 0
+                    },
+                    "tree": {
+                        "activity": {
+                            "uuid": "ab092f0a-f204-3640-9cf2-4cee13b9c400",
+                            "name": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U",
+                            "product": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U"
+                        },
+                        "production": null,
+                        "technosphere_inputs": [],
+                        "depth": 0
+                    }
+                }
+            }
+        },
+        {
+            "selected_root": {
+                "service": "agribalyse",
+                "uuid": "1ed38638-6159-3a4f-8683-82c6b7638db6",
+                "activity_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant",
+                "production_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U",
+                "base_score": 0.78052,
+                "selection_score": 1.22052,
+                "penalty": 0.0,
+                "bonus": 0.44,
+                "anchor_overlap": 3,
+                "query_overlap": 5
+            },
+            "lifecycle": {
+                "service": "agribalyse",
+                "root_uuid": "1ed38638-6159-3a4f-8683-82c6b7638db6",
+                "mode": "upstream",
+                "max_depth": 2,
+                "limits": {
+                    "max_children_per_node": 15,
+                    "min_abs_amount": 0.01
+                },
+                "timestamp": 1771715662.5758018,
+                "upstream": {
+                    "service": "agribalyse",
+                    "root_uuid": "1ed38638-6159-3a4f-8683-82c6b7638db6",
+                    "max_depth": 2,
+                    "biosphere_filter": {
+                        "names": [],
+                        "mode": "contains",
+                        "case_sensitive": false
+                    },
+                    "limits": {
+                        "max_children_per_node": 15,
+                        "min_abs_amount": 0.01
+                    },
+                    "stats": {
+                        "nodes_visited": 7,
+                        "cycles_detected": 0,
+                        "truncated_children_count": 0
+                    },
+                    "tree": {
+                        "activity": {
+                            "uuid": "1ed38638-6159-3a4f-8683-82c6b7638db6",
+                            "name": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant",
+                            "product": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant"
+                        },
+                        "production": {
+                            "product": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U",
+                            "amount": 1.0
+                        },
+                        "technosphere_inputs": [
+                            {
+                                "uuid": "6334044b-3576-3a16-9b6e-e7d1b50b3602",
+                                "name": "Cooking, industrial, 1kg of cooked product/ FR U",
+                                "amount": 1.0,
+                                "product": "Cooking, industrial, 1kg of cooked product/ FR U",
+                                "child": {
+                                    "activity": {
+                                        "uuid": "6334044b-3576-3a16-9b6e-e7d1b50b3602",
+                                        "name": "Cooking, industrial, 1kg of cooked product/ FR U",
+                                        "product": "Cooking, industrial, 1kg of cooked product/ FR U"
+                                    },
+                                    "production": null,
+                                    "technosphere_inputs": [],
+                                    "depth": 1
+                                }
+                            },
+                            {
+                                "uuid": "943140a2-a025-3fcf-91df-c3328fb994e2",
+                                "name": "Water, municipal/FR U",
+                                "amount": 0.307,
+                                "product": "Water, municipal/FR U",
+                                "child": {
+                                    "activity": {
+                                        "uuid": "943140a2-a025-3fcf-91df-c3328fb994e2",
+                                        "name": "Water, municipal/FR U",
+                                        "product": "Water, municipal/FR U"
+                                    },
+                                    "production": null,
+                                    "technosphere_inputs": [],
+                                    "depth": 1
+                                }
+                            },
+                            {
+                                "uuid": "c3b2e587-0abe-3220-aeb8-176cb0b8c131",
+                                "name": "Sesame seed, consumption mix/FR U",
+                                "amount": 0.177,
+                                "product": "Sesame seed, consumption mix/FR U",
+                                "child": {
+                                    "activity": {
+                                        "uuid": "c3b2e587-0abe-3220-aeb8-176cb0b8c131",
+                                        "name": "Sesame seed, consumption mix/FR U",
+                                        "product": "Sesame seed, consumption mix/FR U"
+                                    },
+                                    "production": null,
+                                    "technosphere_inputs": [],
+                                    "depth": 1
+                                }
+                            },
+                            {
+                                "uuid": "3d2750bb-9943-33e2-a905-d63ed3ffa463",
+                                "name": "Linseed, consumption mix/FR U",
+                                "amount": 0.0531,
+                                "product": "Linseed, consumption mix/FR U",
+                                "child": {
+                                    "activity": {
+                                        "uuid": "3d2750bb-9943-33e2-a905-d63ed3ffa463",
+                                        "name": "Linseed, consumption mix/FR U",
+                                        "product": "Linseed, consumption mix/FR U"
+                                    },
+                                    "production": null,
+                                    "technosphere_inputs": [],
+                                    "depth": 1
+                                }
+                            },
+                            {
+                                "uuid": "5b472f31-10d0-38ce-a480-5550398c508a",
+                                "name": "White sugar, production, at plant/FR U",
+                                "amount": 0.0239,
+                                "product": "White sugar, production, at plant/FR U",
+                                "child": {
+                                    "activity": {
+                                        "uuid": "5b472f31-10d0-38ce-a480-5550398c508a",
+                                        "name": "White sugar, production, at plant/FR U",
+                                        "product": "White sugar, production, at plant/FR U"
+                                    },
+                                    "production": null,
+                                    "technosphere_inputs": [],
+                                    "depth": 1
+                                }
+                            }
+                        ],
+                        "depth": 0
+                    }
+                }
+            }
+        },
+        {
+            "selected_root": {
+                "service": "agribalyse",
+                "uuid": "fba8e160-f225-3851-97c0-b1593a5384bf",
+                "activity_name": "Bread, French bread, baguette, at plant/FR U",
+                "production_name": "Bread, French bread, baguette, at plant/FR U",
+                "base_score": 0.78,
+                "selection_score": 1.22,
+                "penalty": 0.0,
+                "bonus": 0.44,
+                "anchor_overlap": 2,
+                "query_overlap": 4
+            },
+            "lifecycle": {
+                "service": "agribalyse",
+                "root_uuid": "fba8e160-f225-3851-97c0-b1593a5384bf",
+                "mode": "upstream",
+                "max_depth": 2,
+                "limits": {
+                    "max_children_per_node": 15,
+                    "min_abs_amount": 0.01
+                },
+                "timestamp": 1771715662.5794642,
+                "upstream": {
+                    "service": "agribalyse",
+                    "root_uuid": "fba8e160-f225-3851-97c0-b1593a5384bf",
+                    "max_depth": 2,
+                    "biosphere_filter": {
+                        "names": [],
+                        "mode": "contains",
+                        "case_sensitive": false
+                    },
+                    "limits": {
+                        "max_children_per_node": 15,
+                        "min_abs_amount": 0.01
+                    },
+                    "stats": {
+                        "nodes_visited": 1,
+                        "cycles_detected": 0,
+                        "truncated_children_count": 0
+                    },
+                    "tree": {
+                        "activity": {
+                            "uuid": "fba8e160-f225-3851-97c0-b1593a5384bf",
+                            "name": "Bread, French bread, baguette, at plant/FR U",
+                            "product": "Bread, French bread, baguette, at plant/FR U"
+                        },
+                        "production": null,
+                        "technosphere_inputs": [],
+                        "depth": 0
+                    }
+                }
+            }
+        }
+    ],
+    "timestamp": "2026-02-21T23:14:22.579994",
+    "candidates": [
+        {
+            "service": "agribalyse",
+            "uuid": "0b0ccde8-da24-30bd-86e6-68c535f64ec2",
+            "activity_name": "Country-style bread, French bread (baguette or ball), at plant/FR U",
+            "production_name": "Country-style bread, French bread (baguette or ball), at plant/FR U",
+            "base_score": 0.86,
+            "selection_score": 1.3,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 5,
+            "query_overlap": 7
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "07f1b05c-bb66-3e24-a42f-b43b10d79b09",
+            "activity_name": "Bread, French bread (baguette or ball), with yeast, at plant/FR U",
+            "production_name": "Bread, French bread (baguette or ball), with yeast, at plant/FR U",
+            "base_score": 0.79508,
+            "selection_score": 1.23508,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 5
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "ab092f0a-f204-3640-9cf2-4cee13b9c400",
+            "activity_name": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U",
+            "production_name": "Country-style bread, home-made (with flour for bread making machine), at plant/FR U",
+            "base_score": 0.78665,
+            "selection_score": 1.22665,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "1ed38638-6159-3a4f-8683-82c6b7638db6",
+            "activity_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant",
+            "production_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, at plant/FR U",
+            "base_score": 0.78052,
+            "selection_score": 1.22052,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 5
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "fba8e160-f225-3851-97c0-b1593a5384bf",
+            "activity_name": "Bread, French bread, baguette, at plant/FR U",
+            "production_name": "Bread, French bread, baguette, at plant/FR U",
+            "base_score": 0.78,
+            "selection_score": 1.22,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 2,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "fb01c01d-2e05-319d-8dfe-414711d11c22",
+            "activity_name": "Bread, French bread, baguette, unsalted, at plant/FR U",
+            "production_name": "Bread, French bread, baguette, unsalted, at plant/FR U",
+            "base_score": 0.78,
+            "selection_score": 1.22,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 2,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "cc82da88-25db-35d1-96d3-b4e84d5ecbae",
+            "activity_name": "Brear (baguette or ball), made with type T55-T110 flour, at plant/FR U",
+            "production_name": "Brear (baguette or ball), made with type T55-T110 flour, at plant/FR U",
+            "base_score": 0.78,
+            "selection_score": 1.22,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 2,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "bf130559-325d-3e1c-8f47-16cd0be90e55",
+            "activity_name": "Bread, French bread, ball, 400g, at plant/FR U",
+            "production_name": "Bread, French bread, ball, 400g, at plant/FR U",
+            "base_score": 0.76157,
+            "selection_score": 1.20157,
+            "penalty": 0.0,
+            "bonus": 0.44,
+            "anchor_overlap": 2,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "7d05162e-5894-3ac2-9689-53e6c5b04a8c",
+            "activity_name": "Sandwich made with French bread, camembert cheese and butter, at plant/FR U",
+            "production_name": "Sandwich made with French bread, camembert cheese and butter, at plant/FR U",
+            "base_score": 0.74248,
+            "selection_score": 1.08248,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "b06963ef-2e8c-3ed5-8395-3a2de211ce02",
+            "activity_name": "Sandwich made with French bread, dry sausage and butter, at plant/FR U",
+            "production_name": "Sandwich made with French bread, dry sausage and butter, at plant/FR U",
+            "base_score": 0.74217,
+            "selection_score": 1.08217,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "538d135f-8851-30ff-a839-994d04052b90",
+            "activity_name": "Sandwich made with French bread, ham and butter, at plant/FR U",
+            "production_name": "Sandwich made with French bread, ham and butter, at plant/FR U",
+            "base_score": 0.74122,
+            "selection_score": 1.08122,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "a9e153c1-453d-352c-a42b-555d310fd7d6",
+            "activity_name": "Sandwich made with French bread, pâté and pickles, at plant/FR U",
+            "production_name": "Sandwich made with French bread, pâté and pickles, at plant/FR U",
+            "base_score": 0.73936,
+            "selection_score": 1.07936,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "8e387b42-aa6c-32ca-b3c6-e8a0c893e14e",
+            "activity_name": "Sandwich made with French bread, hard-boiled egg, raw vegetables (tomato and lettuce) and butter, at plant/FR U",
+            "production_name": "Sandwich made with French bread, hard-boiled egg, raw vegetables (tomato and lettuce) and butter, at plant/FR U",
+            "base_score": 0.73377,
+            "selection_score": 1.07377,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "9f302c3a-ce7e-34a3-9dd4-409ca968a25c",
+            "activity_name": "Sandwich made with French bread, egg, raw vegetables (tomato and lettuce) and mayonnaise, at plant/FR U",
+            "production_name": "Sandwich made with French bread, egg, raw vegetables (tomato and lettuce) and mayonnaise, at plant/FR U",
+            "base_score": 0.72754,
+            "selection_score": 1.06754,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "197afe39-196d-375e-833a-57995fe45644",
+            "activity_name": "Sandwich made with French bread, ham and emmental cheese, at plant/FR U",
+            "production_name": "Sandwich made with French bread, ham and emmental cheese, at plant/FR U",
+            "base_score": 0.72746,
+            "selection_score": 1.06746,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "bbad2e23-397c-33cf-b6d5-382d2394eab7",
+            "activity_name": "Sandwich made with French bread, ham, emmental cheese and butter, at plant/FR U",
+            "production_name": "Sandwich made with French bread, ham, emmental cheese and butter, at plant/FR U",
+            "base_score": 0.72609,
+            "selection_score": 1.06609,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "44628902-1f3f-3da7-8d1f-71d7b0acaa1f",
+            "activity_name": "Sandwich made with French bread, kebab and raw vegetables, at plant/FR U",
+            "production_name": "Sandwich made with French bread, kebab and raw vegetables, at plant/FR U",
+            "base_score": 0.72387,
+            "selection_score": 1.06387,
+            "penalty": 0.0,
+            "bonus": 0.34,
+            "anchor_overlap": 1,
+            "query_overlap": 3
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "289c27b4-6d0c-3789-b70f-a36837a5e025",
+            "activity_name": "Country-style bread, French bread (baguette or ball), processed in FR | Ambient (short) | Paper | No preparation | at consumer",
+            "production_name": "Country-style bread, French bread (baguette or ball), processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7100]",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 5,
+            "query_overlap": 6
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "4d3c6834-e9fe-3cd4-8d79-200cbf6d0b12",
+            "activity_name": "Country-style bread, French bread (baguette or ball), processed in FR | Ambient (short) | Paper | at supermarket",
+            "production_name": "Country-style bread, French bread (baguette or ball), processed in FR | Ambient (short) | Paper | at supermarket/FR",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 5,
+            "query_overlap": 6
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "0ef55b6d-ca6a-303b-82b8-f0e1c0c3d5b8",
+            "activity_name": "Brown bread, French bread (baguette or ball), with flour type 80 or 110, processed in FR | Ambient (short) | Paper | at supermarket",
+            "production_name": "Brown bread, French bread (baguette or ball), with flour type 80 or 110, processed in FR | Ambient (short) | Paper | at supermarket/FR",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "dc86333e-fe83-3fe7-94ca-7dfa281b8433",
+            "activity_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, processed in FR | Ambient (short) | Paper | at supermarket",
+            "production_name": "Bread, French bread, (baguette or ball), multigrain, from bakery, processed in FR | Ambient (short) | Paper | at supermarket/FR",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "a57ccc9a-4ab0-382e-8e73-575630862ed5",
+            "activity_name": "Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | at supermarket",
+            "production_name": "Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | at supermarket/FR",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "e9d6c6e5-6d56-3bdf-bebf-a44ec2a573f8",
+            "activity_name": "Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7002]",
+            "production_name": "Bread, French bread (baguette or ball), with yeast, processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7002]",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "agribalyse",
+            "uuid": "18c5ab07-f3aa-37a1-903b-a618297a4800",
+            "activity_name": "Brown bread, French bread (baguette or ball), with flour type 80 or 110, processed in FR | Ambient (short) | Paper | No preparation | at consumer",
+            "production_name": "Brown bread, French bread (baguette or ball), with flour type 80 or 110, processed in FR | Ambient (short) | Paper | No preparation | at consumer/FR [Ciqual code: 7010]",
+            "base_score": 0.78,
+            "selection_score": 1.04,
+            "penalty": 0.18,
+            "bonus": 0.44,
+            "anchor_overlap": 3,
+            "query_overlap": 4
+        },
+        {
+            "service": "ecoinvent_3_12_cutoff_fixed",
+            "uuid": "8432b2bb-817e-3dfc-bb46-1c856c434929",
+            "activity_name": "wheat grain production | wheat grain | Cutoff, U",
+            "production_name": "wheat grain",
+            "base_score": 0.63854,
+            "selection_score": 0.37854,
+            "penalty": 0.54,
+            "bonus": 0.28,
+            "anchor_overlap": 0,
+            "query_overlap": 0
+        },
+        {
+            "service": "ecoinvent_3_12_cutoff_fixed",
+            "uuid": "10724b9e-d3a8-3140-b0da-1f306de1bb45",
+            "activity_name": "wheat grain production, spring, organic, plain region | wheat grain, organic | Cutoff, U",
+            "production_name": "wheat grain, organic",
+            "base_score": 0.63575,
+            "selection_score": 0.37575,
+            "penalty": 0.54,
+            "bonus": 0.28,
+            "anchor_overlap": 0,
+            "query_overlap": 0
+        },
+        {
+            "service": "ecoinvent_3_12_cutoff_fixed",
+            "uuid": "8f5ace0d-27df-3efc-b7e2-626bb137a5e5",
+            "activity_name": "wheat grain production, spring, organic, mountain region | straw, organic | Cutoff, U",
+            "production_name": "straw, organic",
+            "base_score": 0.63831,
+            "selection_score": 0.25831,
+            "penalty": 0.66,
+            "bonus": 0.28,
+            "anchor_overlap": 0,
+            "query_overlap": 0
+        },
+        {
+            "service": "ecoinvent_3_12_cutoff_fixed",
+            "uuid": "86003e20-2b78-3ba6-8926-bb70262f78e1",
+            "activity_name": "wheat grain production, Swiss integrated production, extensive | straw | Cutoff, U",
+            "production_name": "straw",
+            "base_score": 0.63521,
+            "selection_score": 0.25521,
+            "penalty": 0.66,
+            "bonus": 0.28,
+            "anchor_overlap": 0,
+            "query_overlap": 0
+        }
+    ]
+}
