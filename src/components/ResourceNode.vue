@@ -165,20 +165,16 @@ const requestLifecycleTreeResolve = async (q: string) => {
       body: JSON.stringify({
         q: query,
         mode: "upstream",
+        flow_only: true,
         combine_matches: true,
         include_candidates: true,
         prefer_raw_material_roots: true,
-        service: "ecoinvent_3_12_cutoff_fixed",
-        max_candidates: 40,
+    //    service: "ecoinvent_3_12_cutoff_fixed",
+        max_candidates: 4,
         max_roots: 5,
-        max_depth: 2,
+        max_depth: 4,
         
         // Server-side filtering instructions for production materials supply chain
-        include_categories: [
-          "feed", "crop", "agricultural", "food", "milk", "dairy", "meat",
-          "grain", "fodder", "silage", "hay", "plant", "vegetable", "fruit",
-          "sugar", "starch", "protein", "oil", "seed"
-        ],
         exclude_categories: [
           "energy", "electricity", "heat", "power", "fuel",
           "transport", "logistics", "shipping", "vehicle",
@@ -190,7 +186,6 @@ const requestLifecycleTreeResolve = async (q: string) => {
         max_children_per_node: 15,
         min_amount_threshold: 0.01,  // Ignore flows below 1%
         include_location: false,      // Skip detailed location info
-        include_categories_field: false,  // Skip taxonomy fields
         only_essential_fields: true,  // Return only: uuid, name, activity_name, production_name, amount, product
         
         // Response hints for backend optimization
