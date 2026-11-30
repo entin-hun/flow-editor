@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { CSSProperties } from "vue";
 import type { AbstractNode, NodeInterface } from "@baklavajs/core";
 import { Components } from "@baklavajs/renderer-vue";
+import { loadReferences } from "../utils/references";
 
 type Location = "left" | "right" | "top" | "bottom";
 
@@ -86,10 +87,28 @@ const syncForm = () => {
   node.form = { ...formDraft.value, labels: [...formDraft.value.labels] };
   node.details = [formDraft.value.labels.join(", "), formDraft.value.gathering, formDraft.value.notes].filter(Boolean).join(" · ");
 };
-const setLabel = (value: string) => {
-  formDraft.value.labels = value ? [value] : [];
+
+/* Multiple labels with free-text entry: chips + input + datalist of the
+   standard labels, mirroring the Record form's use-chips select. */
+const labelInput = ref("");
+const addLabel = () => {
+  const value = labelInput.value.trim();
+  if (!value) return;
+  if (!formDraft.value.labels.includes(value)) formDraft.value.labels.push(value);
+  labelInput.value = "";
   syncForm();
 };
+const removeLabel = (index: number) => {
+  formDraft.value.labels.splice(index, 1);
+  syncForm();
+};
+
+/* Reference autocomplete: already-recorded processes for the title field. */
+const processRefs = ref<string[]>([]);
+const processDlId = `tm-processes-${String(props.node.id).replace(/[^a-zA-Z0-9-]/g, "")}`;
+loadReferences().then((refs) => {
+  processRefs.value = refs.processes;
+});
 
 watch(
   () => props.node.id,
@@ -259,18 +278,36 @@ const NodeInterfaceView = Components.NodeInterface;
           v-model="titleDraft"
           class="title-input"
           type="text"
+          :list="processDlId"
           @input="syncTitle"
           @blur="syncTitle"
         />
+        <datalist :id="processDlId">
+          <option v-for="process in processRefs" :key="process" :value="process"></option>
+        </datalist>
         <button v-show="!hasMultipleConnections" class="delete-btn" type="button" title="Delete" @click.stop="props.onDelete?.()">
           ×
         </button>
       </div>
       <div class="details-row process-fields">
         <label>Process labels
-          <select :value="formDraft.labels[0] || 'processing'" @change="setLabel(($event.target as HTMLSelectElement).value)">
+          <div class="label-chips">
+            <span v-for="(label, index) in formDraft.labels" :key="label + index" class="label-chip">
+              {{ label }}
+              <button type="button" class="label-chip-remove" @click.stop="removeLabel(index)">×</button>
+            </span>
+          </div>
+          <input
+            v-model="labelInput"
+            type="text"
+            :list="processDlId + '-labels'"
+            placeholder="Add a label and press Enter"
+            @keydown.enter.prevent="addLabel"
+            @change="addLabel"
+          />
+          <datalist :id="processDlId + '-labels'">
             <option v-for="[value, label] in PROCESS_LABELS" :key="value" :value="value">{{ label }}</option>
-          </select>
+          </datalist>
         </label>
         <label>Duration (min)
           <input v-model="formDraft.durationMinutes" type="number" min="0" @change="syncForm" />
@@ -591,6 +628,38 @@ const NodeInterfaceView = Components.NodeInterface;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
+}
+
+.label-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.label-chips:empty {
+  display: none;
+}
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.14);
+  border: 1px solid hsl(var(--primary) / 0.4);
+  font-weight: 400;
+  color: hsl(var(--foreground));
+}
+
+.label-chip-remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
 }
 
 :deep(.__port) {

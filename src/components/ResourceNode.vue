@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Components } from "@baklavajs/renderer-vue";
 import type { AbstractNode, NodeInterface } from "@baklavajs/core";
+import { loadReferences } from "../utils/references";
+import { currentLang, loadNomenclature, nomenclatureValue, searchNomenclature } from "../utils/nomenclature";
 
 type Location = "left" | "right" | "top" | "bottom";
 type PortMeta = {
@@ -260,21 +262,28 @@ const selectAutocompleteOption = async (option: ProductionOption) => {
 
 const handleTitleInput = () => {
   syncTitle();
-  if (!isMainProductAutocompleteNode.value) return;
-  scheduleAutocomplete(titleDraft.value);
+  if (isMainProductAutocompleteNode.value) {
+    scheduleAutocomplete(titleDraft.value);
+    return;
+  }
+  if (isInput.value || isOutput.value) scheduleRefSuggestions(titleDraft.value);
 };
 
 const handleTitleFocus = () => {
-  if (!isMainProductAutocompleteNode.value) return;
-  if (autocompleteOptions.value.length > 0) {
-    autocompleteOpen.value = true;
+  if (isMainProductAutocompleteNode.value) {
+    if (autocompleteOptions.value.length > 0) {
+      autocompleteOpen.value = true;
+    }
+    return;
   }
+  if (isInput.value || isOutput.value) void buildRefSuggestions(titleDraft.value);
 };
 
 const handleTitleBlur = () => {
   syncTitle();
   window.setTimeout(() => {
     autocompleteOpen.value = false;
+    refOpen.value = false;
   }, 120);
 };
 
@@ -286,6 +295,63 @@ watch(
     }
   }
 );
+
+/* Reference autocomplete: already-recorded products (via /api/records) and
+   CN 2026 / Taric suggestions for material and output titles; already-added
+   tools for tool titles (via datalist). */
+type RefSuggestion = { kind: "record" | "cn"; main: string; sub: string; value: string };
+const refSuggestions = ref<RefSuggestion[]>([]);
+const refOpen = ref(false);
+const refLoading = ref(false);
+let refTimer: ReturnType<typeof setTimeout> | undefined;
+const toolRefs = ref<string[]>([]);
+const toolDlId = `tm-tools-${String(props.node.id).replace(/[^a-zA-Z0-9-]/g, "")}`;
+loadReferences().then((refs) => {
+  toolRefs.value = refs.tools;
+});
+
+const buildRefSuggestions = async (query: string) => {
+  const type = readResourceType();
+  if (type !== "input" && type !== "output") return;
+  const refs = await loadReferences();
+  const q = query.trim().toLowerCase();
+  const recordMatches = (q ? refs.products.filter((t) => t.toLowerCase().includes(q)) : refs.products)
+    .slice(0, 5)
+    .map((t) => ({ kind: "record" as const, main: t, sub: "Already recorded", value: t }));
+  const cnMatches: RefSuggestion[] = [];
+  if (q.length >= 2) {
+    refLoading.value = true;
+    try {
+      const rows = await loadNomenclature(currentLang());
+      cnMatches.push(
+        ...searchNomenclature(rows, query, 10).map((row) => ({
+          kind: "cn" as const,
+          main: row.label,
+          sub: `CN ${row.code} · 2026`,
+          value: nomenclatureValue(row),
+        }))
+      );
+    } catch {
+      /* catalogue unavailable: record matches only */
+    }
+    refLoading.value = false;
+  }
+  refSuggestions.value = [...recordMatches, ...cnMatches];
+  refOpen.value = refSuggestions.value.length > 0;
+};
+
+const scheduleRefSuggestions = (query: string) => {
+  if (refTimer) clearTimeout(refTimer);
+  refTimer = setTimeout(() => {
+    void buildRefSuggestions(query);
+  }, 250);
+};
+
+const selectRefOption = (option: RefSuggestion) => {
+  titleDraft.value = option.value;
+  syncTitle();
+  refOpen.value = false;
+};
 
 const editingOrigin = ref(false);
 const originDraft = ref("");
@@ -655,10 +721,14 @@ const NodeInterfaceView = Components.NodeInterface;
           v-model="titleDraft"
           class="title-input"
           type="text"
+          :list="isTool ? toolDlId : undefined"
           @input="handleTitleInput"
           @focus="handleTitleFocus"
           @blur="handleTitleBlur"
         />
+        <datalist v-if="isTool" :id="toolDlId">
+          <option v-for="tool in toolRefs" :key="tool" :value="tool"></option>
+        </datalist>
         <div
           v-if="isMainProductAutocompleteNode && (autocompleteOpen || autocompleteLoading)"
           class="title-autocomplete-panel"
@@ -680,6 +750,23 @@ const NodeInterfaceView = Components.NodeInterface;
             </template>
           </button>
           <div v-if="!autocompleteLoading && autocompleteOptions.length === 0" class="title-autocomplete-hint">Nincs találat</div>
+        </div>
+        <div
+          v-else-if="(isInput || isOutput) && (refOpen || refLoading)"
+          class="title-autocomplete-panel"
+        >
+          <div v-if="refLoading" class="title-autocomplete-hint">Keresés…</div>
+          <button
+            v-for="(option, index) in refSuggestions"
+            :key="index"
+            type="button"
+            class="title-autocomplete-option"
+            @pointerdown.prevent="selectRefOption(option)"
+          >
+            <span class="title-autocomplete-main">{{ option.main }}</span>
+            <span class="title-autocomplete-sub">{{ option.sub }}</span>
+          </button>
+          <div v-if="!refLoading && refSuggestions.length === 0" class="title-autocomplete-hint">Nincs találat</div>
         </div>
       </div>
       <button v-show="!hasMultipleConnections" class="delete-btn" type="button" title="Delete" @click.stop="props.onDelete?.()">

@@ -728,7 +728,7 @@ const handleBackgroundPointerDown = (event: PointerEvent) => {
   const target = event.target as HTMLElement | null;
   if (!target) return;
   if (target.closest(".baklava-node")) return;
-  if (target.closest(".save-toolbar, .node-create, .instructions-overlay, .save-error, .baklava-minimap, .edge-indicators, .color-legend")) return;
+  if (target.closest(".save-toolbar, .instructions-overlay, .save-error, .baklava-minimap, .edge-indicators, .color-legend")) return;
   backgroundDown = { x: event.clientX, y: event.clientY };
 };
 
@@ -1220,23 +1220,6 @@ const addOutputPort = (process: ProcessNode) => {
     delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
     setTimeout(() => focusNodeNeighborhood(process.id), 160);
   });
-};
-
-const addBlankNode = (kind: "input" | "output" | "tool" | "process") => {
-  const graph = baklava.displayedGraph;
-  const node = kind === "process" ? graph.addNode(new ProcessNode()) : graph.addNode(new ResourceNode(kind));
-  if (!node) return;
-  const scale = graph.scaling || 1;
-  const cx = window.innerWidth / (2 * scale) - graph.panning.x;
-  const cy = window.innerHeight / (2 * scale) - graph.panning.y;
-  const offset = (graph.nodes.length % 6) * 28;
-  node.position.x = cx - 90 + offset;
-  node.position.y = cy - 40 + offset;
-  if (kind === "input") node.title = "Material";
-  if (kind === "output") node.title = "Output";
-  if (kind === "tool") node.title = "Tool";
-  if (kind === "process") node.title = "Process";
-  setExpanded(node.id);
 };
 
 const addMechanismPort = (process: ProcessNode) => {
@@ -2215,6 +2198,15 @@ onMounted(() => {
   }
 
   logGraphState("mounted-empty");
+
+  /* Always start from one central process: everything else is added through
+     its + buttons, so every node stays connected to the flow. */
+  const startProcess = graph.addNode(new ProcessNode());
+  if (startProcess) {
+    startProcess.position.x = window.innerWidth / 2 - 90;
+    startProcess.position.y = window.innerHeight / 2 - 120;
+    setTimeout(() => refreshConnectionCoords(), 150);
+  }
 });
 
 onUnmounted(() => {
@@ -2349,12 +2341,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="node-create" aria-label="Add a record node">
-      <button type="button" @click="addBlankNode('input')">Material</button>
-      <button type="button" @click="addBlankNode('process')">Process</button>
-      <button type="button" @click="addBlankNode('output')">Output</button>
-      <button type="button" @click="addBlankNode('tool')">Tool</button>
-    </div>
     <div class="color-legend" aria-label="Node color legend">
       <span v-for="item in colorLegend" :key="item.label" class="legend-item">
         <span class="legend-swatch" :style="{ background: item.color, borderColor: item.border }"></span>
@@ -2765,28 +2751,6 @@ onMounted(() => {
 .edge-chip-values {
   font-size: 9px;
   color: hsl(160 18% 28%);
-}
-
-.node-create {
-  position: fixed;
-  left: 8px;
-  top: 8px;
-  z-index: 1000;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: min(70vw, 420px);
-}
-
-.node-create button {
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 10px;
-  background: hsl(160 22% 14% / 0.92);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .color-legend {
