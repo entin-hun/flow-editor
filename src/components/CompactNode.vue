@@ -175,9 +175,10 @@ const valueSummary = computed(() => {
     const duration = node.form?.durationMinutes ? `${node.form.durationMinutes} min` : "";
     const gathering = String(node.form?.gathering ?? "").trim();
     const composed = [label, duration, gathering].filter(Boolean).join(" · ");
-    if (composed) return composed;
+    const photoCount = Array.isArray(node.form?.images) && node.form.images.length ? `📷${node.form.images.length}` : "";
+    if (composed) return photoCount ? `${composed} · ${photoCount}` : composed;
     const details = String(node.details ?? "").replace(/\s+/g, " ").trim();
-    if (details) return details;
+    if (details) return photoCount ? `${details} · ${photoCount}` : details;
     const inputs = Object.keys(node.inputs || {}).length;
     const outputs = Object.keys(node.outputs || {}).length;
     return `${inputs} in · ${outputs} out`;
@@ -193,13 +194,14 @@ const valueSummary = computed(() => {
     return trimmed || "—";
   };
 
+  const photoTag = Array.isArray(fields.images) && fields.images.length ? ` · 📷${fields.images.length}` : "";
   let summary = "";
   switch (node.resourceType) {
     case "input":
-      summary = `${num(fields.inputQuantity)} ${text(fields.unit)} · ${num(fields.unitPriceFt)} ${text(fields.currency || "HUF")} · ${text(fields.buyer)}`;
+      summary = `${num(fields.inputQuantity)} ${text(fields.unit)} · ${num(fields.unitPriceFt)} ${text(fields.currency || "HUF")} · ${text(fields.buyer)}${photoTag}`;
       break;
     case "output":
-      summary = `${num(fields.outputQuantity ?? fields.outputKg)} ${text(fields.outputUnit || "g")} · ${num(fields.outputPercent)}%`;
+      summary = `${num(fields.outputQuantity ?? fields.outputKg)} ${text(fields.outputUnit || "g")} · ${num(fields.outputPercent)}%${photoTag}`;
       break;
     case "tool":
       summary = `${num(fields.quantity, 1)} ${text(fields.unit || "db")}`;

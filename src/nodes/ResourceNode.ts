@@ -27,6 +27,8 @@ type ResourceFields = {
   outputPercent?: number;
   outputUnit?: string;
   productType?: string;
+  category?: string;
+  images?: string[];
   destination?: string;
   quantity?: number;
   duration?: string;
@@ -64,12 +66,30 @@ export class ResourceNode extends Node<Record<string, unknown>, Record<string, u
           currency: "HUF",
           buyer: "",
           details: "",
+          images: [],
         };
         this.addResourceOutput("Material", "right");
         break;
       case "output":
         this.title = "Output product";
-        this.fields = { outputQuantity: 0, outputPercent: 0, outputUnit: "g", productType: "", outputKg: 0, destination: "" };
+        this.fields = {
+          category: "food",
+          productType: "",
+          outputQuantity: 0,
+          outputPercent: 0,
+          outputUnit: "g",
+          bio: false,
+          grade: "",
+          size: "",
+          format: "",
+          expiryDate: "",
+          unitPriceFt: 0,
+          currency: "HUF",
+          notes: "",
+          images: [],
+          outputKg: 0,
+          destination: "",
+        };
         this.addResourceInput("Product");
         this.addResourceOutput("Output", "right");
         break;

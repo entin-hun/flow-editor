@@ -4,6 +4,7 @@ import type { CSSProperties } from "vue";
 import type { AbstractNode, NodeInterface } from "@baklavajs/core";
 import { Components } from "@baklavajs/renderer-vue";
 import { loadReferences } from "../utils/references";
+import PhotoAttach from "./PhotoAttach.vue";
 
 type Location = "left" | "right" | "top" | "bottom";
 
@@ -62,6 +63,7 @@ type ProcessForm = {
   location: string;
   tools: string;
   notes: string;
+  images: string[];
 };
 
 const readForm = (): ProcessForm => {
@@ -78,6 +80,7 @@ const readForm = (): ProcessForm => {
     location: form?.location ?? "",
     tools: form?.tools ?? "",
     notes: form?.notes ?? (props.node as AbstractNode & { details?: string }).details ?? "",
+    images: Array.isArray(form?.images) ? form.images : [],
   };
 };
 
@@ -343,6 +346,9 @@ const NodeInterfaceView = Components.NodeInterface;
         </label>
         <label>Notes
           <textarea v-model="formDraft.notes" rows="2" @change="syncForm" />
+        </label>
+        <label>Photos
+          <PhotoAttach :images="formDraft.images" />
         </label>
       </div>
     </div>

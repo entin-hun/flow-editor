@@ -69,6 +69,7 @@ export class ProcessNode extends Node<Record<string, unknown>, Record<string, un
     location: string;
     tools: string;
     notes: string;
+    images: string[];
   } = {
     labels: ["processing"],
     durationMinutes: "",
@@ -81,6 +82,7 @@ export class ProcessNode extends Node<Record<string, unknown>, Record<string, un
     location: "",
     tools: "",
     notes: "",
+    images: [],
   };
 
   public constructor() {

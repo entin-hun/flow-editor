@@ -4,6 +4,7 @@ import { Components } from "@baklavajs/renderer-vue";
 import type { AbstractNode, NodeInterface } from "@baklavajs/core";
 import { loadReferences } from "../utils/references";
 import { currentLang, loadNomenclature, nomenclatureValue, searchNomenclature } from "../utils/nomenclature";
+import PhotoAttach from "./PhotoAttach.vue";
 
 type Location = "left" | "right" | "top" | "bottom";
 type PortMeta = {
@@ -85,6 +86,9 @@ type ResourceFields = {
   outputPercent?: number;
   outputUnit?: string;
   productType?: string;
+  category?: string;
+  images?: string[];
+  notes?: string;
   destination?: string;
   quantity?: number;
   duration?: string;
@@ -102,6 +106,12 @@ type ProductionOption = {
 };
 
 const readFields = () => (props.node as AbstractNode & { fields?: ResourceFields }).fields ?? {};
+/** Fields created before photos existed may lack the array; create it lazily. */
+const ensureImages = () => {
+  const fields = readFields();
+  if (!Array.isArray(fields.images)) fields.images = [];
+  return fields.images;
+};
 const saveField = (key: keyof ResourceFields, value: string | boolean) => {
   const fields = readFields();
   if (key === "bio") {
@@ -877,6 +887,7 @@ const NodeInterfaceView = Components.NodeInterface;
           @blur="syncDetails"
         />
       </div>
+      <PhotoAttach :images="readFields().images ?? ensureImages()" />
     </div>
 
     <div v-else-if="isTool" class="resource-fields">
@@ -897,6 +908,13 @@ const NodeInterfaceView = Components.NodeInterface;
 
     <div v-else-if="isOutput" class="resource-fields">
       <div class="field-row">
+        <span class="field-label">Category</span>
+        <select class="field-input" :value="readFields().category || 'food'" @change="saveField('category', ($event.target as HTMLSelectElement).value)">
+          <option value="food">food</option>
+          <option value="non-food">non-food</option>
+        </select>
+      </div>
+      <div class="field-row">
         <span class="field-label">Output share %</span>
         <input class="field-input" type="number" min="0" max="100" step="any" :value="readFields().outputPercent ?? 0" @blur="saveField('outputPercent', ($event.target as HTMLInputElement).value)" />
       </div>
@@ -914,8 +932,45 @@ const NodeInterfaceView = Components.NodeInterface;
       </div>
       <div class="field-row">
         <span class="field-label">Output product type</span>
-        <input class="field-input" :value="readFields().productType || ''" @blur="saveField('productType', ($event.target as HTMLInputElement).value)" />
+        <input class="field-input" :value="readFields().productType || ''" placeholder="CN lookup on the title" @blur="saveField('productType', ($event.target as HTMLInputElement).value)" />
       </div>
+      <label class="field-row field-check">
+        <input type="checkbox" :checked="Boolean(readFields().bio)" @change="saveField('bio', ($event.target as HTMLInputElement).checked)" />
+        <span class="field-label">Bio / organic</span>
+      </label>
+      <div class="field-row">
+        <span class="field-label">Grade</span>
+        <input class="field-input" :value="readFields().grade || ''" @blur="saveField('grade', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Size</span>
+        <input class="field-input" :value="readFields().size || ''" @blur="saveField('size', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Format</span>
+        <input class="field-input" :value="readFields().format || ''" @blur="saveField('format', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Expiry date</span>
+        <input class="field-input" type="date" :value="readFields().expiryDate || ''" @change="saveField('expiryDate', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Item price</span>
+        <input class="field-input" type="number" min="0" step="any" :value="readFields().unitPriceFt ?? 0" @blur="saveField('unitPriceFt', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Currency</span>
+        <select class="field-input" :value="readFields().currency || 'HUF'" @change="saveField('currency', ($event.target as HTMLSelectElement).value)">
+          <option>HUF</option>
+          <option>EUR</option>
+          <option>USD</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Notes</span>
+        <textarea class="field-textarea" rows="2" :value="readFields().notes || ''" @blur="saveField('notes', ($event.target as HTMLTextAreaElement).value)" />
+      </div>
+      <PhotoAttach :images="readFields().images ?? ensureImages()" />
     </div>
 
     <div v-else-if="isQuantityNode" class="resource-fields">
