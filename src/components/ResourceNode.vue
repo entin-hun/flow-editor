@@ -63,8 +63,26 @@ const props = defineProps<{
 type ResourceFields = {
   origin?: string;
   inputQuantity?: number;
+  unit?: string;
+  harvestedAt?: string;
+  bio?: boolean;
+  location?: string;
+  unitPriceFt?: number;
+  currency?: string;
+  buyer?: string;
+  usedPercent?: number;
+  grade?: string;
+  format?: string;
+  size?: string;
+  expiryDate?: string;
+  description?: string;
+  owner?: string;
   details?: string;
   outputKg?: number;
+  outputQuantity?: number;
+  outputPercent?: number;
+  outputUnit?: string;
+  productType?: string;
   destination?: string;
   quantity?: number;
   duration?: string;
@@ -82,6 +100,18 @@ type ProductionOption = {
 };
 
 const readFields = () => (props.node as AbstractNode & { fields?: ResourceFields }).fields ?? {};
+const saveField = (key: keyof ResourceFields, value: string | boolean) => {
+  const fields = readFields();
+  if (key === "bio") {
+    fields.bio = Boolean(value);
+  } else if (key === "inputQuantity" || key === "unitPriceFt" || key === "outputKg" || key === "outputQuantity" || key === "outputPercent" || key === "quantity" || key === "usedPercent") {
+    const parsed = Number(value);
+    (fields as any)[key] = Number.isFinite(parsed) ? parsed : 0;
+  } else {
+    (fields as any)[key] = String(value).trim();
+  }
+  (props.node as AbstractNode & { fields?: ResourceFields }).fields = fields;
+};
 const readResourceType = () => (props.node as AbstractNode & { resourceType?: string }).resourceType ?? "";
 const readTitle = () => (props.node as AbstractNode & { title?: string }).title ?? "";
 
@@ -448,6 +478,7 @@ const isInput = computed(() => resourceType.value === "input");
 const isOutput = computed(() => resourceType.value === "output");
 const isQuantityNode = computed(() => ["energy", "gas", "water"].includes(resourceType.value));
 const isTimedNode = computed(() => ["machine", "service", "property"].includes(resourceType.value));
+const isTool = computed(() => resourceType.value === "tool");
 
 const outputPointerStart = ref<{ x: number; y: number } | null>(null);
 const handleOutputPointerDown = (event: PointerEvent, intf: NodeInterface<unknown>) => {
@@ -658,7 +689,7 @@ const NodeInterfaceView = Components.NodeInterface;
 
     <div v-if="isInput" class="resource-fields">
       <div class="field-row">
-        <span class="field-label">származás</span>
+        <span class="field-label">Product type</span>
         <template v-if="editingOrigin">
           <input
             v-model="originDraft"
@@ -674,7 +705,7 @@ const NodeInterfaceView = Components.NodeInterface;
         </button>
       </div>
       <div class="field-row">
-        <span class="field-label">mennyiség</span>
+        <span class="field-label">Quantity</span>
         <template v-if="editingInputQuantity">
           <input
             v-model="inputQuantityDraft"
@@ -691,7 +722,67 @@ const NodeInterfaceView = Components.NodeInterface;
         </button>
       </div>
       <div class="field-row">
-        <span class="field-label">details</span>
+        <span class="field-label">Unit</span>
+        <select class="field-input" :value="readFields().unit || 'g'" @change="saveField('unit', ($event.target as HTMLSelectElement).value)">
+          <option value="g">g</option>
+          <option value="ml">ml</option>
+          <option value="db">db</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Harvested</span>
+        <input class="field-input" type="date" :value="readFields().harvestedAt || ''" @change="saveField('harvestedAt', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <label class="field-row field-check">
+        <input type="checkbox" :checked="Boolean(readFields().bio)" @change="saveField('bio', ($event.target as HTMLInputElement).checked)" />
+        <span class="field-label">Bio / organic</span>
+      </label>
+      <div class="field-row">
+        <span class="field-label">Location</span>
+        <input class="field-input" :value="readFields().location || ''" placeholder="Only if harvested there" @blur="saveField('location', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Item price</span>
+        <input class="field-input" type="number" min="0" :value="readFields().unitPriceFt ?? 0" @blur="saveField('unitPriceFt', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Currency</span>
+        <select class="field-input" :value="readFields().currency || 'HUF'" @change="saveField('currency', ($event.target as HTMLSelectElement).value)">
+          <option>HUF</option>
+          <option>EUR</option>
+          <option>USD</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Buyer</span>
+        <input class="field-input" :value="readFields().buyer || ''" @blur="saveField('buyer', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Used %</span>
+        <input class="field-input" type="number" min="0" max="100" step="any" :value="readFields().usedPercent ?? ''" @blur="saveField('usedPercent', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Grade</span>
+        <input class="field-input" :value="readFields().grade || ''" @blur="saveField('grade', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Format</span>
+        <input class="field-input" :value="readFields().format || ''" @blur="saveField('format', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Size</span>
+        <input class="field-input" :value="readFields().size || ''" @blur="saveField('size', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Expiry date</span>
+        <input class="field-input" type="date" :value="readFields().expiryDate || ''" @change="saveField('expiryDate', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Description</span>
+        <textarea class="field-textarea" rows="2" :value="readFields().description || ''" @blur="saveField('description', ($event.target as HTMLTextAreaElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Notes</span>
         <textarea
           v-model="detailsDraft"
           class="field-textarea"
@@ -701,39 +792,42 @@ const NodeInterfaceView = Components.NodeInterface;
       </div>
     </div>
 
-    <div v-else-if="isOutput" class="resource-fields">
+    <div v-else-if="isTool" class="resource-fields">
       <div class="field-row">
-        <span class="field-label">kg keletkezik 1 kimeneti főtermékkel</span>
-        <template v-if="editingOutputKg">
-          <input
-            v-model="outputKgDraft"
-            class="field-input"
-            type="number"
-            min="0.000001"
-            step="0.01"
-            @keyup.enter="saveOutputKg"
-            @blur="saveOutputKg"
-          />
-        </template>
-        <button v-else type="button" class="field-value" @click.stop="startEditOutputKg">
-          {{ readFields().outputKg ?? 1 }}
-        </button>
+        <span class="field-label">Quantity</span>
+        <input class="field-input" type="number" min="0" step="any" :value="readFields().quantity ?? 1" @blur="saveField('quantity', ($event.target as HTMLInputElement).value)" />
       </div>
       <div class="field-row">
-        <span class="field-label">Hová kerül?</span>
-        <template v-if="editingDestination">
-          <input
-            v-model="destinationDraft"
-            class="field-input"
-            type="text"
-            placeholder=""
-            @keyup.enter="saveDestination"
-            @blur="saveDestination"
-          />
-        </template>
-        <button v-else type="button" class="field-value" @click.stop="startEditDestination">
-          {{ readFields().destination || "-" }}
-        </button>
+        <span class="field-label">Unit</span>
+        <input class="field-input" :value="readFields().unit || 'db'" @blur="saveField('unit', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Owner</span>
+        <input class="field-input" :value="readFields().owner || ''" @blur="saveField('owner', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="text-caption">Tools are reusable. Assignment records usage, not a transfer.</div>
+    </div>
+
+    <div v-else-if="isOutput" class="resource-fields">
+      <div class="field-row">
+        <span class="field-label">Output share %</span>
+        <input class="field-input" type="number" min="0" max="100" step="any" :value="readFields().outputPercent ?? 0" @blur="saveField('outputPercent', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Output quantity</span>
+        <input class="field-input" type="number" min="0" step="any" :value="readFields().outputQuantity ?? readFields().outputKg ?? 0" @blur="saveField('outputQuantity', ($event.target as HTMLInputElement).value)" />
+      </div>
+      <div class="field-row">
+        <span class="field-label">Unit</span>
+        <select class="field-input" :value="readFields().outputUnit || 'g'" @change="saveField('outputUnit', ($event.target as HTMLSelectElement).value)">
+          <option value="g">g</option>
+          <option value="ml">ml</option>
+          <option value="db">db</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Output product type</span>
+        <input class="field-input" :value="readFields().productType || ''" @blur="saveField('productType', ($event.target as HTMLInputElement).value)" />
       </div>
     </div>
 
@@ -949,6 +1043,12 @@ const NodeInterfaceView = Components.NodeInterface;
   gap: 2px;
   font-size: 10px;
   color: hsl(var(--foreground));
+}
+
+.field-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
 }
 
 .field-label {

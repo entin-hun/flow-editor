@@ -2,13 +2,31 @@ import { Node, NodeInterface } from "@baklavajs/core";
 
 type Location = "left" | "right" | "top" | "bottom";
 
-type ResourceType = "input" | "output" | "machine" | "energy" | "gas" | "water" | "service" | "property";
+type ResourceType = "input" | "output" | "tool" | "machine" | "energy" | "gas" | "water" | "service" | "property";
 
 type ResourceFields = {
   origin?: string;
   inputQuantity?: number;
+  unit?: string;
+  harvestedAt?: string;
+  bio?: boolean;
+  location?: string;
+  unitPriceFt?: number;
+  currency?: string;
+  buyer?: string;
+  usedPercent?: number;
+  grade?: string;
+  format?: string;
+  size?: string;
+  expiryDate?: string;
+  description?: string;
+  owner?: string;
   details?: string;
   outputKg?: number;
+  outputQuantity?: number;
+  outputPercent?: number;
+  outputUnit?: string;
+  productType?: string;
   destination?: string;
   quantity?: number;
   duration?: string;
@@ -34,15 +52,31 @@ export class ResourceNode extends Node<Record<string, unknown>, Record<string, u
   private initInterfaces(resourceType: ResourceType) {
     switch (resourceType) {
       case "input":
-        this.title = "Input Material";
-        this.fields = { origin: "", inputQuantity: 0, details: "" };
+        this.title = "Material";
+        this.fields = {
+          origin: "",
+          inputQuantity: 0,
+          unit: "g",
+          harvestedAt: "",
+          bio: false,
+          location: "",
+          unitPriceFt: 0,
+          currency: "HUF",
+          buyer: "",
+          details: "",
+        };
         this.addResourceOutput("Material", "right");
         break;
       case "output":
-        this.title = "Output Product";
-        this.fields = { outputKg: 1, destination: "" };
+        this.title = "Output product";
+        this.fields = { outputQuantity: 0, outputPercent: 0, outputUnit: "g", productType: "", outputKg: 0, destination: "" };
         this.addResourceInput("Product");
         this.addResourceOutput("Output", "right");
+        break;
+      case "tool":
+        this.title = "Tool";
+        this.fields = { quantity: 1, unit: "db", details: "" };
+        this.addResourceOutput("Tool", "top");
         break;
       case "machine":
         this.title = "Machine";

@@ -171,6 +171,11 @@ const typeClass = computed(() => {
 const valueSummary = computed(() => {
   const node: any = props.node;
   if (node.type === "ProcessNode") {
+    const label = Array.isArray(node.form?.labels) && node.form.labels.length ? node.form.labels.join(", ") : "";
+    const duration = node.form?.durationMinutes ? `${node.form.durationMinutes} min` : "";
+    const gathering = String(node.form?.gathering ?? "").trim();
+    const composed = [label, duration, gathering].filter(Boolean).join(" · ");
+    if (composed) return composed;
     const details = String(node.details ?? "").replace(/\s+/g, " ").trim();
     if (details) return details;
     const inputs = Object.keys(node.inputs || {}).length;
@@ -191,10 +196,13 @@ const valueSummary = computed(() => {
   let summary = "";
   switch (node.resourceType) {
     case "input":
-      summary = `${num(fields.inputQuantity)} · ${text(fields.origin)}`;
+      summary = `${num(fields.inputQuantity)} ${text(fields.unit)} · ${num(fields.unitPriceFt)} ${text(fields.currency || "HUF")} · ${text(fields.buyer)}`;
       break;
     case "output":
-      summary = `${num(fields.outputKg, 1)} kg · ${text(fields.destination)}`;
+      summary = `${num(fields.outputQuantity ?? fields.outputKg)} ${text(fields.outputUnit || "g")} · ${num(fields.outputPercent)}%`;
+      break;
+    case "tool":
+      summary = `${num(fields.quantity, 1)} ${text(fields.unit || "db")}`;
       break;
     case "machine":
     case "service":
@@ -337,6 +345,7 @@ const valueSummary = computed(() => {
   border-color: hsl(190 60% 36%);
   background: hsl(190 75% 94%);
 }
+.compact-tool,
 .compact-service {
   border-color: hsl(260 30% 46%);
   background: hsl(260 40% 95%);

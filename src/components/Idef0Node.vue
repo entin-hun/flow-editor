@@ -32,18 +32,70 @@ watch(
   { immediate: true }
 );
 
-const detailsDraft = ref("");
-const readDetails = () => (props.node as AbstractNode & { details?: string }).details ?? "";
-const syncDetails = () => {
-  (props.node as AbstractNode & { details?: string }).details = detailsDraft.value;
+const PROCESS_LABELS = [
+  ["peeling", "Peeling"],
+  ["sorting", "Sorting"],
+  ["pitting", "Pitting"],
+  ["drying", "Drying"],
+  ["milling", "Milling"],
+  ["blending", "Blending"],
+  ["freezedrying", "Freeze-drying"],
+  ["distillation", "Distillation"],
+  ["pyrolysis", "Pyrolysis"],
+  ["printing", "Printing"],
+  ["sale", "Sale"],
+  ["delivery", "Delivery"],
+  ["buying", "Buying"],
+  ["processing", "Other"],
+] as const;
+
+type ProcessForm = {
+  labels: string[];
+  durationMinutes: string;
+  startedAt: string;
+  temperatureMin: string;
+  temperatureMax: string;
+  gathering: string;
+  participants: string;
+  method: string;
+  location: string;
+  tools: string;
+  notes: string;
+};
+
+const readForm = (): ProcessForm => {
+  const form = (props.node as AbstractNode & { form?: ProcessForm }).form;
+  return {
+    labels: form?.labels?.length ? [...form.labels] : ["processing"],
+    durationMinutes: form?.durationMinutes ?? "",
+    startedAt: form?.startedAt ?? "",
+    temperatureMin: form?.temperatureMin ?? "",
+    temperatureMax: form?.temperatureMax ?? "",
+    gathering: form?.gathering ?? "",
+    participants: form?.participants ?? "",
+    method: form?.method ?? "",
+    location: form?.location ?? "",
+    tools: form?.tools ?? "",
+    notes: form?.notes ?? (props.node as AbstractNode & { details?: string }).details ?? "",
+  };
+};
+
+const formDraft = ref<ProcessForm>(readForm());
+const syncForm = () => {
+  const node = props.node as AbstractNode & { form?: ProcessForm; details?: string };
+  node.form = { ...formDraft.value, labels: [...formDraft.value.labels] };
+  node.details = [formDraft.value.labels.join(", "), formDraft.value.gathering, formDraft.value.notes].filter(Boolean).join(" · ");
+};
+const setLabel = (value: string) => {
+  formDraft.value.labels = value ? [value] : [];
+  syncForm();
 };
 
 watch(
-  () => readDetails(),
-  (next) => {
-    detailsDraft.value = next;
-  },
-  { immediate: true }
+  () => props.node.id,
+  () => {
+    formDraft.value = readForm();
+  }
 );
 
 const readLocation = (intf: NodeInterface<unknown>) =>
@@ -214,13 +266,47 @@ const NodeInterfaceView = Components.NodeInterface;
           ×
         </button>
       </div>
-      <div class="details-row">
-        <textarea
-          v-model="detailsDraft"
-          class="details-input"
-          placeholder="details"
-          @blur="syncDetails"
-        />
+      <div class="details-row process-fields">
+        <label>Process labels
+          <select :value="formDraft.labels[0] || 'processing'" @change="setLabel(($event.target as HTMLSelectElement).value)">
+            <option v-for="[value, label] in PROCESS_LABELS" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </label>
+        <label>Duration (min)
+          <input v-model="formDraft.durationMinutes" type="number" min="0" @change="syncForm" />
+        </label>
+        <label>Process date and time
+          <input v-model="formDraft.startedAt" type="datetime-local" @change="syncForm" />
+        </label>
+        <div class="temp-row">
+          <label>Minimum °C
+            <input v-model="formDraft.temperatureMin" type="number" step="any" @change="syncForm" />
+          </label>
+          <label>Maximum °C
+            <input v-model="formDraft.temperatureMax" type="number" step="any" @change="syncForm" />
+          </label>
+        </div>
+        <label>Method
+          <select v-model="formDraft.method" @change="syncForm">
+            <option value="">—</option>
+            <option v-for="method in ['air', 'sun', 'freeze', 'spray', 'drum', 'conveyor', 'vacuum', 'kiln']" :key="method" :value="method">{{ method }}</option>
+          </select>
+        </label>
+        <label>Processing location
+          <input v-model="formDraft.location" type="text" @change="syncForm" />
+        </label>
+        <label>Linked gathering
+          <input v-model="formDraft.gathering" type="text" @change="syncForm" />
+        </label>
+        <label>Process participants
+          <input v-model="formDraft.participants" type="text" @change="syncForm" />
+        </label>
+        <label>Tools used
+          <input v-model="formDraft.tools" type="text" placeholder="Name · quantity · unit" @change="syncForm" />
+        </label>
+        <label>Notes
+          <textarea v-model="formDraft.notes" rows="2" @change="syncForm" />
+        </label>
       </div>
     </div>
 
@@ -473,6 +559,38 @@ const NodeInterfaceView = Components.NodeInterface;
 .details-input:focus {
   border-color: hsl(var(--primary));
   box-shadow: 0 0 0 2px hsl(var(--primary) / 0.12);
+}
+
+.process-fields {
+  gap: 6px;
+  font-size: 10px;
+}
+
+.process-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+  color: hsl(var(--muted-fg));
+}
+
+.process-fields input,
+.process-fields select,
+.process-fields textarea {
+  font-weight: 400;
+  color: hsl(var(--foreground));
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  padding: 4px 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.temp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 
 :deep(.__port) {

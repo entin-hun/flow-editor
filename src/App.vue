@@ -33,13 +33,13 @@ const connectionVersion = ref(0);
 
 const COMPACT_PROCESS_WIDTH = 168;
 const COMPACT_RESOURCE_WIDTH = 156;
-const EXPANDED_WIDTH = 200;
+const EXPANDED_WIDTH = 280;
 
 const spawnVer = ref(0);
 const spawnedNodeIds = new Set<string>();
 const authToken = ref<string | null>(null);
 const pendingSave = ref(false);
-const draftStorageKey = "flow-editor-draft";
+const draftStorageKey = "flow-editor-draft-v3";
 const contactEmailStorageKey = "flow-editor-contact-email";
 const contactPhoneStorageKey = "flow-editor-contact-phone";
 const contactEmail = ref("");
@@ -717,7 +717,7 @@ const handleBackgroundPointerDown = (event: PointerEvent) => {
   const target = event.target as HTMLElement | null;
   if (!target) return;
   if (target.closest(".baklava-node")) return;
-  if (target.closest(".save-toolbar, .instructions-overlay, .save-error, .baklava-minimap, .edge-indicators")) return;
+  if (target.closest(".save-toolbar, .node-create, .instructions-overlay, .save-error, .baklava-minimap, .edge-indicators, .color-legend")) return;
   backgroundDown = { x: event.clientX, y: event.clientY };
 };
 
@@ -952,14 +952,9 @@ const openEdgeNode = (id: string) => {
 
 const colorLegend = [
   { label: "Process", color: "hsl(158 70% 94%)", border: "hsl(158 64% 32%)" },
-  { label: "Input", color: "hsl(152 60% 94%)", border: "hsl(152 55% 32%)" },
+  { label: "Material", color: "hsl(152 60% 94%)", border: "hsl(152 55% 32%)" },
   { label: "Output", color: "hsl(42 90% 94%)", border: "hsl(38 70% 38%)" },
-  { label: "Machine", color: "hsl(280 45% 95%)", border: "hsl(280 40% 42%)" },
-  { label: "Energy", color: "hsl(24 90% 94%)", border: "hsl(20 70% 40%)" },
-  { label: "Gas", color: "hsl(200 70% 94%)", border: "hsl(200 55% 38%)" },
-  { label: "Water", color: "hsl(190 75% 94%)", border: "hsl(190 60% 36%)" },
-  { label: "Service", color: "hsl(260 40% 95%)", border: "hsl(260 30% 46%)" },
-  { label: "Property", color: "hsl(340 55% 95%)", border: "hsl(340 40% 42%)" },
+  { label: "Tool", color: "hsl(260 40% 95%)", border: "hsl(260 30% 46%)" },
 ];
 
 const setExpanded = (id: string | null) => {
@@ -1207,15 +1202,32 @@ const addOutputPort = (process: ProcessNode) => {
   });
 };
 
+const addBlankNode = (kind: "input" | "output" | "tool" | "process") => {
+  const graph = baklava.displayedGraph;
+  const node = kind === "process" ? graph.addNode(new ProcessNode()) : graph.addNode(new ResourceNode(kind));
+  if (!node) return;
+  const scale = graph.scaling || 1;
+  const cx = window.innerWidth / (2 * scale) - graph.panning.x;
+  const cy = window.innerHeight / (2 * scale) - graph.panning.y;
+  const offset = (graph.nodes.length % 6) * 28;
+  node.position.x = cx - 90 + offset;
+  node.position.y = cy - 40 + offset;
+  if (kind === "input") node.title = "Material";
+  if (kind === "output") node.title = "Output";
+  if (kind === "tool") node.title = "Tool";
+  if (kind === "process") node.title = "Process";
+  setExpanded(node.id);
+};
+
 const addMechanismPort = (process: ProcessNode) => {
   const graph = baklava.displayedGraph;
   const existingMechanisms = Object.values(process.inputs).filter((intf) => getMeta(intf)?.location === "bottom");
   const nextIndex = existingMechanisms.length + 1;
 
-  const resource = graph.addNode(new ResourceNode("service"));
+  const resource = graph.addNode(new ResourceNode("tool"));
   if (!resource) return;
 
-  (resource as any).title = `Szolgáltatás ${nextIndex}`;
+  (resource as any).title = `Tool ${nextIndex}`;
   const outputPort = Object.values(resource.outputs)[0];
   const processPort = process.addFlowInterface(`Szolgáltatás ${nextIndex}`, "service", "service");
 
@@ -2180,101 +2192,7 @@ onMounted(() => {
     return;
   }
 
-  logGraphState("mounted-before");
-
-  // Create demo: Manufacturing process with all resource types
-  const input1 = graph.addNode(new ResourceNode("input"));
-  const input2 = graph.addNode(new ResourceNode("input"));
-  const machine = graph.addNode(new ResourceNode("machine"));
-  const energy = graph.addNode(new ResourceNode("energy"));
-  const gas = graph.addNode(new ResourceNode("gas"));
-  const water = graph.addNode(new ResourceNode("water"));
-  const service = graph.addNode(new ResourceNode("service"));
-  const property = graph.addNode(new ResourceNode("property"));
-  
-  const manufacturingNode = graph.addNode(new ProcessNode());
-  const wasteNode = graph.addNode(new ProcessNode());
-  
-  const output1 = graph.addNode(new ResourceNode("output"));
-  const output2 = graph.addNode(new ResourceNode("output"));
-
-  if (!manufacturingNode || !wasteNode || !input1 || !input2 || !machine || !energy || !gas || !water || !service || !property || !output1 || !output2) {
-    return;
-  }
-
-
-  // Set titles
-  (input1 as any).title = "Fő összetevő";
-  (input2 as any).title = "Csomagolás";
-  (machine as any).title = "Géphasználat";
-  (energy as any).title = "Villany (kWh)";
-  (gas as any).title = "Gáz (m3)";
-  (water as any).title = "Víz (m3)";
-  (service as any).title = "Szolgáltatás";
-  (property as any).title = "Ingatlan";
-  manufacturingNode.title = "Folyamat";
-  wasteNode.title = "Hulladékkezelés";
-  (output1 as any).title = "Főtermék";
-  (output1 as any).fields = {
-    ...((output1 as any).fields || {}),
-    lcaAutocompleteMainProduct: true,
-  };
-  (output2 as any).title = "Melléktermék";
-
-  // Connect resources to process node
-  // Inputs to left side
-  const input1Output = Object.values(input1.outputs)[0];
-  const input2Output = Object.values(input2.outputs)[0];
-  const processInput1 = findInputByField(manufacturingNode, "inputInstance.material");
-  const processInput2 = findInputByField(manufacturingNode, "inputInstance.quantity");
-  
-  if (input1Output && processInput1) graph.addConnection(input1Output, processInput1);
-  if (input2Output && processInput2) graph.addConnection(input2Output, processInput2);
-
-  // Machine and Energy to bottom
-  const machineOutput = Object.values(machine.outputs)[0];
-  const energyOutput = Object.values(energy.outputs)[0];
-  const processMachine = findInputByField(manufacturingNode, "machineInstance.category");
-  const processEnergy = findInputByField(manufacturingNode, "machineInstance.quantity");
-  const processGas = findInputByField(manufacturingNode, "serviceInstance.gas");
-  const processWater = findInputByField(manufacturingNode, "serviceInstance.water");
-  const processService = findInputByField(manufacturingNode, "serviceInstance.service");
-  const processProperty = findInputByField(manufacturingNode, "serviceInstance.property");
-  
-  if (machineOutput && processMachine) graph.addConnection(machineOutput, processMachine);
-  if (energyOutput && processEnergy) graph.addConnection(energyOutput, processEnergy);
-  const gasOutput = Object.values(gas.outputs)[0];
-  const waterOutput = Object.values(water.outputs)[0];
-  const serviceOutput = Object.values(service.outputs)[0];
-  const propertyOutput = Object.values(property.outputs)[0];
-
-  if (gasOutput && processGas) graph.addConnection(gasOutput, processGas);
-  if (waterOutput && processWater) graph.addConnection(waterOutput, processWater);
-  if (serviceOutput && processService) graph.addConnection(serviceOutput, processService);
-  if (propertyOutput && processProperty) graph.addConnection(propertyOutput, processProperty);
-
-  // Outputs from right side
-  const processOutput1 = findOutputByField(manufacturingNode, "output.mainProduct");
-  const processOutput2 = findOutputByField(manufacturingNode, "output.byproduct");
-  const output1Input = Object.values(output1.inputs)[0];
-  const output2Input = Object.values(output2.inputs)[0];
-  const output2Output = Object.values(output2.outputs)[0];
-  const wasteInput = findInputByField(wasteNode, "inputInstance.material");
-  
-  if (processOutput1 && output1Input) graph.addConnection(processOutput1, output1Input);
-  if (processOutput2 && output2Input) graph.addConnection(processOutput2, output2Input);
-  if (output2Output && wasteInput) graph.addConnection(output2Output, wasteInput);
-
-  // Auto-arrange after setup
-  setTimeout(() => autoArrangeNodes(), 100);
-  setTimeout(() => autoArrangeNodes(), 500);
-  setTimeout(() => refreshConnectionCoords(), 200);
-  /* Fit the whole map on screen (React-Flow fitView pattern) */
-  setTimeout(() => {
-    const fit = computeFitView();
-    if (fit) animateViewTo(fit.scale, fit.cx, fit.cy);
-  }, 350);
-  setTimeout(() => logGraphState("mounted-after"), 600);
+  logGraphState("mounted-empty");
 });
 
 onUnmounted(() => {
@@ -2433,6 +2351,12 @@ onMounted(() => {
       <span v-if="saveStatus" class="save-status">{{ saveStatus }}</span>
     </div>
     <div v-if="saveError" class="save-error">{{ saveError }}</div>
+    <div class="node-create" aria-label="Add a record node">
+      <button type="button" @click="addBlankNode('input')">Material</button>
+      <button type="button" @click="addBlankNode('process')">Process</button>
+      <button type="button" @click="addBlankNode('output')">Output</button>
+      <button type="button" @click="addBlankNode('tool')">Tool</button>
+    </div>
     <div class="color-legend" aria-label="Node color legend">
       <span v-for="item in colorLegend" :key="item.label" class="legend-item">
         <span class="legend-swatch" :style="{ background: item.color, borderColor: item.border }"></span>
@@ -2843,6 +2767,28 @@ onMounted(() => {
 .edge-chip-values {
   font-size: 9px;
   color: hsl(160 18% 28%);
+}
+
+.node-create {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: min(70vw, 420px);
+}
+
+.node-create button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: hsl(160 22% 14% / 0.92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .color-legend {

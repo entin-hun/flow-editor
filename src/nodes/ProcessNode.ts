@@ -57,10 +57,35 @@ export class ProcessNode extends Node<Record<string, unknown>, Record<string, un
   public inputs: Record<string, NodeInterface<unknown>> = {};
   public outputs: Record<string, NodeInterface<unknown>> = {};
   public details = "";
+  public form: {
+    labels: string[];
+    durationMinutes: string;
+    startedAt: string;
+    temperatureMin: string;
+    temperatureMax: string;
+    gathering: string;
+    participants: string;
+    method: string;
+    location: string;
+    tools: string;
+    notes: string;
+  } = {
+    labels: ["processing"],
+    durationMinutes: "",
+    startedAt: "",
+    temperatureMin: "",
+    temperatureMax: "",
+    gathering: "",
+    participants: "",
+    method: "",
+    location: "",
+    tools: "",
+    notes: "",
+  };
 
   public constructor() {
     super();
-    this.title = "Manufacturing Step";
+    this.title = "Process";
     (this as any).width = 200;
     (this as any).twoColumn = false;
 
@@ -135,6 +160,7 @@ export class ProcessNode extends Node<Record<string, unknown>, Record<string, un
     return {
       ...super.save(),
       details: this.details,
+      form: this.form,
       portMeta,
     };
   }
@@ -198,5 +224,6 @@ export class ProcessNode extends Node<Record<string, unknown>, Record<string, un
 
     super.load(state);
     if ((state as any).details !== undefined) this.details = (state as any).details;
+    if ((state as any).form) this.form = { ...this.form, ...(state as any).form };
   }
 }
