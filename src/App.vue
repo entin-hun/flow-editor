@@ -704,8 +704,19 @@ const handleNodePointerUp = (event: PointerEvent) => {
   const down = tapDown;
   tapDown = null;
   const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
-  if (moved > 8 || performance.now() - down.t > 450) return;
+  if (moved > 14 || performance.now() - down.t > 700) return;
   setExpanded(expandedNodeId.value === down.nodeId ? null : down.nodeId);
+};
+
+/** Touch fallback: browsers can retarget pointerup (pointer capture, scroll
+    intent), so the node surface may never see it. If the pointer comes up
+    over the same node that went down, still count it as a tap. */
+const handleWindowPointerUp = (event: PointerEvent) => {
+  if (!tapDown) return;
+  const down = tapDown;
+  const el = document.getElementById(down.nodeId);
+  const target = event.target as HTMLElement | null;
+  if (el && target instanceof HTMLElement && el.contains(target)) handleNodePointerUp(event);
 };
 
 const clearTapDown = () => {
@@ -957,6 +968,44 @@ const colorLegend = [
   { label: "Tool", color: "hsl(260 40% 95%)", border: "hsl(260 30% 46%)" },
 ];
 
+/** Pan/zoom so a node and everyone connected to it fit on screen. Shared by
+    focus mode and by the + buttons, so newly added nodes never end up
+    half-off-screen on phones. */
+const focusNodeNeighborhood = (id: string) => {
+  const graph = baklava.displayedGraph;
+  const node = graph.findNodeById(id);
+  if (!node) return;
+  const partnerIds = new Set<string>();
+  graph.connections.forEach((c: any) => {
+    if (c.from.nodeId === id) partnerIds.add(c.to.nodeId);
+    else if (c.to.nodeId === id) partnerIds.add(c.from.nodeId);
+  });
+  const involved = [node, ...graph.nodes.filter((n: any) => partnerIds.has(n.id))];
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  involved.forEach((n: any) => {
+    const size = getNodeSizeForLayout(n);
+    minX = Math.min(minX, n.position.x);
+    minY = Math.min(minY, n.position.y);
+    maxX = Math.max(maxX, n.position.x + size.width);
+    maxY = Math.max(maxY, n.position.y + size.height);
+  });
+
+  const pad = 40;
+  const width = maxX - minX + pad * 2;
+  const height = maxY - minY + pad * 2;
+  const availW = window.innerWidth - 24;
+  const availH = window.innerHeight - 150;
+  const scale = Math.max(
+    baklava.settings.panZoom.minScale,
+    Math.min(1, Math.min(availW / width, availH / height))
+  );
+  animateViewTo(scale, (minX + maxX) / 2, (minY + maxY) / 2);
+};
+
 const setExpanded = (id: string | null) => {
   if (expandedNodeId.value === id) return;
   const graph = baklava.displayedGraph;
@@ -981,40 +1030,7 @@ const setExpanded = (id: string | null) => {
       }, 450);
 
       if (id) {
-        const node = graph.findNodeById(id);
-        if (node) {
-          /* Fit the focused node AND its gathered partners on screen, so the
-             whole neighborhood (and its short lines) is visible at once. */
-          const partnerIds = new Set<string>();
-          graph.connections.forEach((c: any) => {
-            if (c.from.nodeId === id) partnerIds.add(c.to.nodeId);
-            else if (c.to.nodeId === id) partnerIds.add(c.from.nodeId);
-          });
-          const involved = [node, ...graph.nodes.filter((n: any) => partnerIds.has(n.id))];
-
-          let minX = Infinity;
-          let minY = Infinity;
-          let maxX = -Infinity;
-          let maxY = -Infinity;
-          involved.forEach((n: any) => {
-            const size = getNodeSizeForLayout(n);
-            minX = Math.min(minX, n.position.x);
-            minY = Math.min(minY, n.position.y);
-            maxX = Math.max(maxX, n.position.x + size.width);
-            maxY = Math.max(maxY, n.position.y + size.height);
-          });
-
-          const pad = 40;
-          const width = maxX - minX + pad * 2;
-          const height = maxY - minY + pad * 2;
-          const availW = window.innerWidth - 24;
-          const availH = window.innerHeight - 150;
-          const scale = Math.max(
-            baklava.settings.panZoom.minScale,
-            Math.min(1, Math.min(availW / width, availH / height))
-          );
-          animateViewTo(scale, (minX + maxX) / 2, (minY + maxY) / 2);
-        }
+        focusNodeNeighborhood(id);
       } else {
         const fit = computeFitView();
         if (fit) animateViewTo(fit.scale, fit.cx, fit.cy);
@@ -1153,7 +1169,8 @@ const addInputPort = (process: ProcessNode) => {
   const resource = graph.addNode(new ResourceNode("input"));
   if (!resource) return;
 
-  (resource as any).title = `Input ${nextIndex}`;
+  const materialCount = graph.nodes.filter((n: any) => n.type === "ResourceNode" && n.resourceType === "input").length;
+  (resource as any).title = `Material ${materialCount}`;
   const outputPort = Object.values(resource.outputs)[0];
   const processPort = process.addFlowInterface(`Input ${nextIndex}`, "material", "input");
 
@@ -1170,6 +1187,7 @@ const addInputPort = (process: ProcessNode) => {
   nextTick(() => {
     const delays = [0, 120, 280];
     delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
+    setTimeout(() => focusNodeNeighborhood(process.id), 160);
   });
 };
 
@@ -1181,7 +1199,8 @@ const addOutputPort = (process: ProcessNode) => {
   const resource = graph.addNode(new ResourceNode("output"));
   if (!resource) return;
 
-  (resource as any).title = `Output ${nextIndex}`;
+  const outputCount = graph.nodes.filter((n: any) => n.type === "ResourceNode" && n.resourceType === "output").length;
+  (resource as any).title = `Output ${outputCount}`;
   const inputPort = Object.values(resource.inputs)[0];
   const processPort = process.addFlowInterface(`Output ${nextIndex}`, "product", "output");
 
@@ -1199,6 +1218,7 @@ const addOutputPort = (process: ProcessNode) => {
   nextTick(() => {
     const delays = [0, 120, 280];
     delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
+    setTimeout(() => focusNodeNeighborhood(process.id), 160);
   });
 };
 
@@ -1227,7 +1247,8 @@ const addMechanismPort = (process: ProcessNode) => {
   const resource = graph.addNode(new ResourceNode("tool"));
   if (!resource) return;
 
-  (resource as any).title = `Tool ${nextIndex}`;
+  const toolCount = graph.nodes.filter((n: any) => n.type === "ResourceNode" && n.resourceType === "tool").length;
+  (resource as any).title = `Tool ${toolCount}`;
   const outputPort = Object.values(resource.outputs)[0];
   const processPort = process.addFlowInterface(`Szolgáltatás ${nextIndex}`, "service", "service");
 
@@ -1245,6 +1266,7 @@ const addMechanismPort = (process: ProcessNode) => {
   nextTick(() => {
     const delays = [0, 120, 280];
     delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
+    setTimeout(() => focusNodeNeighborhood(process.id), 160);
   });
 };
 
@@ -2197,6 +2219,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener("tm-open-node", onOpenNode);
+  window.removeEventListener("pointerup", handleWindowPointerUp);
   if (markerObserver) {
     markerObserver.disconnect();
     markerObserver = null;
@@ -2264,6 +2287,7 @@ const onOpenNode = (event: Event) => {
 
 onMounted(() => {
   window.addEventListener("tm-open-node", onOpenNode);
+  window.addEventListener("pointerup", handleWindowPointerUp);
 });
 </script>
 <template>
@@ -2325,32 +2349,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="save-toolbar">
-      <button v-if="!showInstructions" class="help-btn" @click="showInstructions = true" title="Show instructions">?</button>
-      <button class="save-btn" @click="handleSaveFlow" :disabled="isSaving" title="Save flow">
-        {{ isSaving ? "Saving..." : "Save" }}
-      </button>
-      <input
-        id="save-email"
-        v-model="contactEmail"
-        class="save-input"
-        type="email"
-        placeholder="Email"
-        autocomplete="email"
-        aria-label="Email address"
-      />
-      <input
-        id="save-phone"
-        v-model="contactPhone"
-        class="save-input save-input--phone"
-        type="tel"
-        placeholder="Phone"
-        autocomplete="tel"
-        aria-label="Phone number"
-      />
-      <span v-if="saveStatus" class="save-status">{{ saveStatus }}</span>
-    </div>
-    <div v-if="saveError" class="save-error">{{ saveError }}</div>
     <div class="node-create" aria-label="Add a record node">
       <button type="button" @click="addBlankNode('input')">Material</button>
       <button type="button" @click="addBlankNode('process')">Process</button>
