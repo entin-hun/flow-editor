@@ -11,6 +11,7 @@ const SOCIALS = ["google", "apple", "facebook", "x", "discord", "farcaster", "gi
 let appkitInstance: any = null;
 let initPromise: Promise<any> | null = null;
 let onTokenCallback: ((token: string) => void) | undefined = undefined;
+const GLOBAL_APPKIT_KEY = '__TRACE_MARKET_APPKIT_INSTANCE__';
 
 const getProjectId = () =>
   import.meta.env.VITE_REOWN_PROJECT_ID || import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || "";
@@ -60,6 +61,10 @@ const ensureBufferPolyfill = async () => {
  */
 export const initReownAppKit = async (onToken?: (token: string) => void) => {
   // If already initialized, return existing instance
+  if (typeof window !== 'undefined' && (window as any)[GLOBAL_APPKIT_KEY]) {
+    appkitInstance = (window as any)[GLOBAL_APPKIT_KEY];
+    return appkitInstance;
+  }
   if (appkitInstance) {
     return appkitInstance;
   }
@@ -189,6 +194,22 @@ export const initReownAppKit = async (onToken?: (token: string) => void) => {
     }
 
     appkitInstance = appkit;
+    // expose globally so other bundles reuse same instance
+    if (typeof window !== 'undefined') {
+      try {
+        (window as any)[GLOBAL_APPKIT_KEY] = appkitInstance;
+      } catch (e) {
+        /* ignore */
+      }
+      // cleanup on unload
+      window.addEventListener('beforeunload', () => {
+        try {
+          if (appkitInstance && typeof appkitInstance.disconnect === 'function') {
+            appkitInstance.disconnect();
+          }
+        } catch (e) {}
+      });
+    }
     return appkit;
   })();
 
