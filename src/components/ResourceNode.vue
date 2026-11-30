@@ -424,15 +424,16 @@ onUnmounted(() => {
 });
 
 /**
- * In portrait mode, remap resource-node port sides:
- *   right (input outputs)     → bottom  (face process top from above)
- *   left  (output inputs)     → top     (face process bottom from below)
- *   top   (mechanism outputs) → left    (face process right from the right side)
- *   bottom                    → bottom  (no change)
+ * In portrait mode, remap resource-node port sides so a horizontal
+ * arrow still leaves toward the right:
+ *   right (input outputs)     → bottom  (face the process from above)
+ *   left  (output inputs)     → top     (face the process from below)
+ *   top   (mechanism outputs) → right   (mechanisms sit left of the process)
+ *   bottom                    → bottom
  */
 const remapSide = (side: Location): Location => {
   if (!isVertical.value) return side;
-  const map: Record<Location, Location> = { right: "bottom", left: "top", top: "left", bottom: "bottom" };
+  const map: Record<Location, Location> = { right: "bottom", left: "top", top: "right", bottom: "bottom" };
   return map[side] ?? side;
 };
 
@@ -790,8 +791,9 @@ const NodeInterfaceView = Components.NodeInterface;
 .resource-node {
   display: flex;
   align-items: center;
-  background: hsl(var(--card));
+  background: #fff;
   border: 1.5px solid hsl(var(--primary));
+  color: hsl(160 30% 12%);
   border-radius: var(--radius);
   padding: 8px 12px;
   min-width: 100px;

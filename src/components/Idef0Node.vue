@@ -88,15 +88,16 @@ onUnmounted(() => {
 });
 
 /**
- * In portrait mode, remap process-node port sides:
- *   left (inputs)     → top
- *   right (outputs)   → bottom
- *   bottom (mechanisms) → right
- *   top (controls)    → right
+ * In portrait mode, remap process-node port sides so horizontal arrows
+ * still run left-to-right:
+ *   left (inputs)       → top     (inputs sit above)
+ *   right (outputs)     → bottom  (outputs sit below)
+ *   bottom (mechanisms) → left    (mechanisms sit on the left and feed in)
+ *   top (controls)      → left
  */
 const remapSide = (side: Location): Location => {
   if (!isVertical.value) return side;
-  const map: Record<Location, Location> = { left: "top", right: "bottom", bottom: "right", top: "right" };
+  const map: Record<Location, Location> = { left: "top", right: "bottom", bottom: "left", top: "left" };
   return map[side] ?? side;
 };
 
@@ -104,12 +105,19 @@ const inputPorts = computed(() => Object.values(props.node.inputs).filter((intf)
 const outputPorts = computed(() => Object.values(props.node.outputs).filter((intf) => readLocation(intf) === "right"));
 const mechanismPorts = computed(() => Object.values(props.node.inputs).filter((intf) => readLocation(intf) === "bottom"));
 
-const getPortStyle = (side: Location): CSSProperties => {
+/**
+ * Position a port on the given side of the node. Ports on the same side are
+ * distributed evenly along that edge (React-Flow-style) instead of stacking
+ * on one point, so fanned-out connections stay parallel and don't cross.
+ */
+const getPortStyle = (side: Location, index = 0, count = 1): CSSProperties => {
+  const frac = count > 1 ? (index + 0.5) / count : 0.5;
+  const pct = `${frac * 100}%`;
   if (side === "left") {
     return {
       position: "absolute" as const,
       left: "0%",
-      top: "50%",
+      top: pct,
       transform: "translate(-50%, -50%)",
     };
   }
@@ -118,7 +126,7 @@ const getPortStyle = (side: Location): CSSProperties => {
     return {
       position: "absolute" as const,
       left: "100%",
-      top: "50%",
+      top: pct,
       transform: "translate(-50%, -50%)",
     };
   }
@@ -126,7 +134,7 @@ const getPortStyle = (side: Location): CSSProperties => {
   if (side === "top") {
     return {
       position: "absolute" as const,
-      left: "50%",
+      left: pct,
       top: "0%",
       transform: "translate(-50%, -50%)",
     };
@@ -134,7 +142,7 @@ const getPortStyle = (side: Location): CSSProperties => {
 
   return {
     position: "absolute" as const,
-    left: "50%",
+    left: pct,
     top: "100%",
     transform: "translate(-50%, -50%)",
   };
@@ -160,11 +168,11 @@ const NodeInterfaceView = Components.NodeInterface;
 <template>
   <div class="idef0-node">
     <NodeInterfaceView
-      v-for="intf in inputPorts"
+      v-for="(intf, index) in inputPorts"
       :key="intf.id"
       :node="node"
       :intf="intf"
-      :style="getPortStyle(remapSide('left'))"
+      :style="getPortStyle(remapSide('left'), index, inputPorts.length)"
     />
     <button
       class="add-port-btn"
@@ -177,11 +185,11 @@ const NodeInterfaceView = Components.NodeInterface;
     </button>
 
     <NodeInterfaceView
-      v-for="intf in outputPorts"
+      v-for="(intf, index) in outputPorts"
       :key="intf.id"
       :node="node"
       :intf="intf"
-      :style="getPortStyle(remapSide('right'))"
+      :style="getPortStyle(remapSide('right'), index, outputPorts.length)"
     />
     <button
       class="add-port-btn"
@@ -217,11 +225,11 @@ const NodeInterfaceView = Components.NodeInterface;
     </div>
 
     <NodeInterfaceView
-      v-for="intf in mechanismPorts"
+      v-for="(intf, index) in mechanismPorts"
       :key="intf.id"
       :node="node"
       :intf="intf"
-      :style="getPortStyle(remapSide('bottom'))"
+      :style="getPortStyle(remapSide('bottom'), index, mechanismPorts.length)"
     />
     <button
       class="add-port-btn"
@@ -244,8 +252,9 @@ const NodeInterfaceView = Components.NodeInterface;
   width: 200px;
   max-width: 200px;
   padding: 10px;
-  background: hsl(var(--card));
+  background: #fff;
   border: 1.5px solid hsl(var(--primary));
+  color: hsl(160 30% 12%);
   border-radius: var(--radius);
   position: relative;
   box-shadow: var(--shadow-md);

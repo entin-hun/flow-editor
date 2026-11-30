@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { DependencyEngine } from "@baklavajs/engine";
 import { BaklavaEditor, Components, setNodePosition, useBaklava } from "@baklavajs/renderer-vue";
 import type { NodeInterface } from "@baklavajs/core";
 import Idef0Node from "./components/Idef0Node.vue";
 import ResourceNodeVue from "./components/ResourceNode.vue";
+import CompactNodeVue from "./components/CompactNode.vue";
+import TmConnection from "./components/TmConnection.vue";
+import TmTempConnection from "./components/TmTempConnection.vue";
 import { ProcessNode } from "./nodes/ProcessNode";
 import { ResourceNode } from "./nodes/ResourceNode";
 import { getStoredAuthToken, getStoredEmail, setTokenCallback, openReownModal } from "./services/reownAppkit";
@@ -16,6 +19,22 @@ const saveStatus = ref("");
 const isSaving = ref(false);
 const currentFlowId = ref<string | null>(null);
 const suppressAutoArrange = ref(false);
+
+/* Mobile focus mode: all nodes render as compact chips; the node the user
+   taps gets expanded and centered. expandedNodeId === null → all compact. */
+const expandedNodeId = ref<string | null>(null);
+let tapDown: { x: number; y: number; t: number; nodeId: string } | null = null;
+let backgroundDown: { x: number; y: number } | null = null;
+let viewAnimId = 0;
+
+/* Bumped whenever node positions change, so the custom connection edges
+   (TmConnection) recompute their endpoints live (dragging, arrange, focus). */
+const connectionVersion = ref(0);
+
+const COMPACT_PROCESS_WIDTH = 168;
+const COMPACT_RESOURCE_WIDTH = 156;
+const EXPANDED_WIDTH = 200;
+
 const spawnVer = ref(0);
 const spawnedNodeIds = new Set<string>();
 const authToken = ref<string | null>(null);
@@ -379,7 +398,7 @@ baklava.settings.sidebar.enabled = false;
 baklava.settings.sidebar.resizable = false;
 baklava.settings.toolbar.enabled = false; // Disable toolbar with subgraph commands
 baklava.settings.palette.enabled = false; // Disable node palette
-baklava.settings.useStraightConnections = true; // Straight lines instead of bezier curves
+baklava.settings.useStraightConnections = false; // Smooth bezier curves (React-Flow-style), not rigid straight lines
 
 const applyMobileSettings = () => {
   if (typeof window === "undefined") return;
@@ -393,7 +412,7 @@ const applyMobileSettings = () => {
   baklava.settings.background.gridDivision = 4;
   baklava.settings.nodes.resizable = false;
   baklava.settings.nodes.defaultWidth = 200;
-  baklava.settings.nodes.minWidth = 160;
+  baklava.settings.nodes.minWidth = 110;
   baklava.settings.nodes.maxWidth = 260;
 };
 
@@ -534,7 +553,7 @@ const updateConnectionArrows = () => {
 
     const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
     arrow.setAttribute("class", "connection-arrow-overlay");
-    arrow.setAttribute("points", "-10,-8 10,0 -10,8");
+    arrow.setAttribute("points", "-8,-6 8,0 -8,6");
     arrow.setAttribute("fill", "hsl(152, 76%, 42%)");
     arrow.setAttribute("transform", `translate(${mx},${my}) rotate(${angle})`);
     arrow.style.pointerEvents = "none";
@@ -664,14 +683,349 @@ const handleNodePointerDown = (
   onSelect?: (event?: any) => void,
 ) => {
   if (!onStartDrag) return;
-  if (isInteractiveTarget(event.target)) return;
+  if (isInteractiveTarget(event.target)) {
+    tapDown = null;
+    return;
+  }
   const selectedNodes = baklava.displayedGraph.selectedNodes as any[];
   if (!selectedNodes.includes(node)) {
     selectedNodes.length = 0;
     selectedNodes.push(node);
   }
+  /* Record for tap-to-expand detection (short press without movement) */
+  tapDown = { x: event.clientX, y: event.clientY, t: performance.now(), nodeId: node.id };
   event.stopPropagation();
   onStartDrag(event);
+};
+
+/** Short press on a node body toggles mobile focus mode (expand / collapse). */
+const handleNodePointerUp = (event: PointerEvent) => {
+  if (!tapDown) return;
+  const down = tapDown;
+  tapDown = null;
+  const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+  if (moved > 8 || performance.now() - down.t > 450) return;
+  setExpanded(expandedNodeId.value === down.nodeId ? null : down.nodeId);
+};
+
+const clearTapDown = () => {
+  tapDown = null;
+};
+
+/** Background press (no movement) collapses the focused node. */
+const handleBackgroundPointerDown = (event: PointerEvent) => {
+  const target = event.target as HTMLElement | null;
+  if (!target) return;
+  if (target.closest(".baklava-node")) return;
+  if (target.closest(".save-toolbar, .instructions-overlay, .save-error, .baklava-minimap, .edge-indicators")) return;
+  backgroundDown = { x: event.clientX, y: event.clientY };
+};
+
+const handleBackgroundPointerUp = (event: PointerEvent) => {
+  if (!backgroundDown) return;
+  const down = backgroundDown;
+  backgroundDown = null;
+  const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+  if (moved > 10) return;
+  if (expandedNodeId.value) setExpanded(null);
+};
+
+const clearBackgroundDown = () => {
+  backgroundDown = null;
+};
+
+/** Keep node wrapper widths in sync with the focus mode state. */
+const normalizeNodeWidths = () => {
+  baklava.displayedGraph.nodes.forEach((node: any) => {
+    const isProcess = node.type === "ProcessNode";
+    const expanded = node.id === expandedNodeId.value;
+    const target = expanded ? EXPANDED_WIDTH : (isProcess ? COMPACT_PROCESS_WIDTH : COMPACT_RESOURCE_WIDTH);
+    if (node.width !== target) node.width = target;
+  });
+};
+
+/** Smoothly animate viewport pan/zoom so (cx, cy) ends up centered at `scale`. */
+const animateViewTo = (targetScale: number, cx: number, cy: number) => {
+  const graph = baklava.displayedGraph;
+  const scale = Math.min(
+    Math.max(targetScale, baklava.settings.panZoom.minScale),
+    baklava.settings.panZoom.maxScale
+  );
+  const targetPan = {
+    x: window.innerWidth / (2 * scale) - cx,
+    y: window.innerHeight / (2 * scale) - cy,
+  };
+  const startPan = { x: graph.panning.x, y: graph.panning.y };
+  const startScale = graph.scaling;
+
+  cancelAnimationFrame(viewAnimId);
+  const startTime = performance.now();
+  const duration = 280;
+  const step = (now: number) => {
+    const k = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - k, 3);
+    graph.panning.x = startPan.x + (targetPan.x - startPan.x) * eased;
+    graph.panning.y = startPan.y + (targetPan.y - startPan.y) * eased;
+    graph.scaling = startScale + (scale - startScale) * eased;
+    if (k < 1) {
+      viewAnimId = requestAnimationFrame(step);
+    } else {
+      /* Camera settled: guarantee one final endpoint recompute. Vue skips
+         reactive triggers when a frame writes the same value, so the last
+         animation frame alone is not a reliable trigger. */
+      connectionVersion.value += 1;
+    }
+  };
+  viewAnimId = requestAnimationFrame(step);
+};
+
+/** Scale/center that fits the whole graph on screen (used when collapsing). */
+const computeFitView = () => {
+  const graph = baklava.displayedGraph;
+  if (graph.nodes.length === 0) return null;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  graph.nodes.forEach((node: any) => {
+    const size = getNodeSizeForLayout(node);
+    minX = Math.min(minX, node.position.x);
+    minY = Math.min(minY, node.position.y);
+    maxX = Math.max(maxX, node.position.x + size.width);
+    maxY = Math.max(maxY, node.position.y + size.height);
+  });
+
+  const pad = 70;
+  const width = maxX - minX + pad * 2;
+  const height = maxY - minY + pad * 2;
+  const availW = window.innerWidth - 24;
+  const availH = window.innerHeight - 150;
+  const scale = Math.max(0.25, Math.min(1, Math.min(availW / width, availH / height)));
+  return { scale, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+};
+
+/**
+ * Mobile focus mode switch.
+ *  - id !== null: that node is expanded (full editor UI), the standard
+ *    auto-arrange runs (clean lines everywhere) and the viewport animates
+ *    to fit the focused node plus its direct partners; all other nodes
+ *    stay compact chips.
+ *  - id === null: everything collapses back, the full auto-arrange runs and
+ *    the view fits the whole map.
+ */
+type EdgeIndicator = {
+  id: string;
+  title: string;
+  values: string;
+  style: Record<string, string>;
+};
+
+/** Condensed field line for an off-screen edge chip (same idea as CompactNode). */
+const edgeValueLine = (node: any) => {
+  if (node.type === "ProcessNode") {
+    const details = String(node.details ?? "").replace(/\s+/g, " ").trim();
+    if (details) return details;
+    return `${Object.keys(node.inputs || {}).length} in · ${Object.keys(node.outputs || {}).length} out`;
+  }
+  const fields = node.fields ?? {};
+  const num = (value: unknown, fallback = 0) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? String(parsed) : String(fallback);
+  };
+  const text = (value: unknown) => String(value ?? "").trim() || "—";
+  switch (node.resourceType) {
+    case "input":
+      return `${num(fields.inputQuantity)} · ${text(fields.origin)}`;
+    case "output":
+      return `${num(fields.outputKg, 1)} kg · ${text(fields.destination)}`;
+    case "machine":
+    case "service":
+    case "property":
+      return `${text(fields.duration)} · ${text(fields.parameters)}`;
+    case "energy":
+    case "gas":
+    case "water":
+      return num(fields.quantity);
+    default:
+      return "";
+  }
+};
+
+/**
+ * Clickable titles pinned to the screen edge for nodes that sit outside the
+ * current view, so far nodes can be opened without hunting the canvas.
+ */
+const edgeIndicators = computed<EdgeIndicator[]>(() => {
+  const graph = baklava.displayedGraph;
+  const scale = graph.scaling || 1;
+  const panX = graph.panning?.x ?? 0;
+  const panY = graph.panning?.y ?? 0;
+  void connectionVersion.value;
+
+  const viewLeft = -panX;
+  const viewTop = -panY;
+  const viewRight = viewLeft + window.innerWidth / scale;
+  const viewBottom = viewTop + window.innerHeight / scale;
+  const inset = 24;
+
+  const buckets: Record<"left" | "right" | "top" | "bottom", Array<{ id: string; title: string; values: string; along: number }>> = {
+    left: [],
+    right: [],
+    top: [],
+    bottom: [],
+  };
+
+  graph.nodes.forEach((node: any) => {
+    const size = getNodeSizeForLayout(node, { width: 160, height: 48 });
+    const left = node.position.x;
+    const top = node.position.y;
+    const right = left + size.width;
+    const bottom = top + size.height;
+    const visible = right > viewLeft + inset && left < viewRight - inset && bottom > viewTop + inset && top < viewBottom - inset;
+    if (visible) return;
+
+    const cx = left + size.width / 2;
+    const cy = top + size.height / 2;
+    const screenX = (cx + panX) * scale;
+    const screenY = (cy + panY) * scale;
+    const dxLeft = viewLeft + inset - cx;
+    const dxRight = cx - (viewRight - inset);
+    const dyTop = viewTop + inset - cy;
+    const dyBottom = cy - (viewBottom - inset);
+    const overflow = [
+      { edge: "left" as const, amount: dxLeft, along: screenY },
+      { edge: "right" as const, amount: dxRight, along: screenY },
+      { edge: "top" as const, amount: dyTop, along: screenX },
+      { edge: "bottom" as const, amount: dyBottom, along: screenX },
+    ].sort((a, b) => b.amount - a.amount)[0]!;
+
+    buckets[overflow.edge].push({
+      id: node.id,
+      title: node.title || node.type,
+      values: edgeValueLine(node),
+      along: overflow.along,
+    });
+  });
+
+  const topInset = 72;
+  const sidePad = 8;
+  const result: EdgeIndicator[] = [];
+
+  (["left", "right", "top", "bottom"] as const).forEach((edge) => {
+    const vertical = edge === "left" || edge === "right";
+    const limit = (vertical ? window.innerHeight : window.innerWidth) - 48;
+    const min = vertical ? topInset : sidePad;
+    const placed: number[] = [];
+    buckets[edge]
+      .sort((a, b) => a.along - b.along)
+      .forEach((item) => {
+        let pos = Math.min(limit, Math.max(min, item.along - 18));
+        while (placed.some((p) => Math.abs(p - pos) < 42)) pos += 42;
+        if (pos > limit) pos = Math.min(limit, min + placed.length * 42);
+        placed.push(pos);
+
+        const style: Record<string, string> = {};
+        if (edge === "left") {
+          style.left = `${sidePad}px`;
+          style.top = `${pos}px`;
+        } else if (edge === "right") {
+          style.right = `${sidePad}px`;
+          style.top = `${pos}px`;
+        } else if (edge === "top") {
+          style.top = `${topInset}px`;
+          style.left = `${pos}px`;
+        } else {
+          style.bottom = `${sidePad}px`;
+          style.left = `${pos}px`;
+        }
+        result.push({ id: item.id, title: item.title, values: item.values, style });
+      });
+  });
+
+  return result;
+});
+
+const openEdgeNode = (id: string) => {
+  setExpanded(id);
+};
+
+const colorLegend = [
+  { label: "Process", color: "hsl(158 70% 94%)", border: "hsl(158 64% 32%)" },
+  { label: "Input", color: "hsl(152 60% 94%)", border: "hsl(152 55% 32%)" },
+  { label: "Output", color: "hsl(42 90% 94%)", border: "hsl(38 70% 38%)" },
+  { label: "Machine", color: "hsl(280 45% 95%)", border: "hsl(280 40% 42%)" },
+  { label: "Energy", color: "hsl(24 90% 94%)", border: "hsl(20 70% 40%)" },
+  { label: "Gas", color: "hsl(200 70% 94%)", border: "hsl(200 55% 38%)" },
+  { label: "Water", color: "hsl(190 75% 94%)", border: "hsl(190 60% 36%)" },
+  { label: "Service", color: "hsl(260 40% 95%)", border: "hsl(260 30% 46%)" },
+  { label: "Property", color: "hsl(340 55% 95%)", border: "hsl(340 40% 42%)" },
+];
+
+const setExpanded = (id: string | null) => {
+  if (expandedNodeId.value === id) return;
+  const graph = baklava.displayedGraph;
+  expandedNodeId.value = id;
+  normalizeNodeWidths();
+
+  void nextTick(() => {
+    if (suppressAutoArrange.value) return;
+
+    /* Re-read portrait vs landscape, then lay out. Port sides on the nodes
+       follow the same window check via their resize listener. */
+    window.dispatchEvent(new Event("resize"));
+    autoArrangeNodes();
+
+    void nextTick(() => {
+      const delays = [0, 120, 280];
+      delays.forEach((d) => setTimeout(() => refreshConnectionCoords(), d));
+      /* Belt-and-suspenders: one guaranteed recompute after everything
+         (width swap, arrange, view animation) has fully settled. */
+      setTimeout(() => {
+        connectionVersion.value += 1;
+      }, 450);
+
+      if (id) {
+        const node = graph.findNodeById(id);
+        if (node) {
+          /* Fit the focused node AND its gathered partners on screen, so the
+             whole neighborhood (and its short lines) is visible at once. */
+          const partnerIds = new Set<string>();
+          graph.connections.forEach((c: any) => {
+            if (c.from.nodeId === id) partnerIds.add(c.to.nodeId);
+            else if (c.to.nodeId === id) partnerIds.add(c.from.nodeId);
+          });
+          const involved = [node, ...graph.nodes.filter((n: any) => partnerIds.has(n.id))];
+
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          involved.forEach((n: any) => {
+            const size = getNodeSizeForLayout(n);
+            minX = Math.min(minX, n.position.x);
+            minY = Math.min(minY, n.position.y);
+            maxX = Math.max(maxX, n.position.x + size.width);
+            maxY = Math.max(maxY, n.position.y + size.height);
+          });
+
+          const pad = 40;
+          const width = maxX - minX + pad * 2;
+          const height = maxY - minY + pad * 2;
+          const availW = window.innerWidth - 24;
+          const availH = window.innerHeight - 150;
+          const scale = Math.max(
+            baklava.settings.panZoom.minScale,
+            Math.min(1, Math.min(availW / width, availH / height))
+          );
+          animateViewTo(scale, (minX + maxX) / 2, (minY + maxY) / 2);
+        }
+      } else {
+        const fit = computeFitView();
+        if (fit) animateViewTo(fit.scale, fit.cx, fit.cy);
+      }
+    });
+  });
 };
 
 const refreshConnectionCoords = () => {
@@ -1412,6 +1766,32 @@ const autoArrangeNodes = () => {
 
   const isPortrait = window.innerHeight > window.innerWidth;
 
+  const portOrder = (processNode: any, intf: any) => {
+    if (!processNode || !intf) return 999;
+    const location = intf.data?.location ?? "left";
+    const collection = intf.isInput
+      ? Object.values(processNode.inputs || {})
+      : Object.values(processNode.outputs || {});
+    const group = (collection as any[]).filter((item) => (item.data?.location ?? "left") === location);
+    const index = group.findIndex((item) => item === intf);
+    return index < 0 ? 999 : index;
+  };
+
+  /** Keep partners in the same order as the process ports they use, so fans stay parallel. */
+  const sortByProcessPort = (items: ResourceNode[], owner: any, towardOwner: boolean) => {
+    return [...items].sort((a, b) => {
+      const portOf = (node: ResourceNode) => {
+        if (towardOwner) {
+          const output = Object.values(node.outputs || {})[0] as NodeInterface<unknown> | undefined;
+          return graph.connections.find((c) => c.from === output && (c.to as any).nodeId === owner?.id)?.to;
+        }
+        const input = Object.values(node.inputs || {})[0] as NodeInterface<unknown> | undefined;
+        return graph.connections.find((c) => c.to === input && (c.from as any).nodeId === owner?.id)?.from;
+      };
+      return portOrder(owner, portOf(a)) - portOrder(owner, portOf(b));
+    });
+  };
+
   if (isPortrait) {
     const mainProcess = processNodes.find((node) => node.title === "Process") || processNodes[0];
 
@@ -1434,7 +1814,7 @@ const autoArrangeNodes = () => {
     });
 
     const offsetFromProcess = 180;
-    const mechanismGap = 90;
+    const mechanismGap = 140;
     const rowGap = 20;
     const columnGap = 20;
 
@@ -1499,12 +1879,12 @@ const autoArrangeNodes = () => {
     const processX = mainProcess ? mainProcess.position.x + processRect.width / 2 : centerX;
     const processY = mainProcess ? mainProcess.position.y + processRect.height / 2 : centerY;
 
-    const inputGroup = mainProcess ? (inputGroups.get(mainProcess) || []) : [];
+    const inputGroup = sortByProcessPort(mainProcess ? (inputGroups.get(mainProcess) || []) : [], mainProcess, true);
     const inputMetrics = getRowMetrics(inputGroup);
     const inputRowY = processY - processRect.height / 2 - offsetFromProcess - inputMetrics.maxHeight;
     placeRowFromMetrics(inputGroup, inputMetrics, processX, inputRowY);
 
-    const outputGroup = mainProcess ? (outputGroups.get(mainProcess) || []) : [];
+    const outputGroup = sortByProcessPort(mainProcess ? (outputGroups.get(mainProcess) || []) : [], mainProcess, false);
     const outputMetrics = getRowMetrics(outputGroup);
     const outputRowY = processY + processRect.height / 2 + offsetFromProcess;
     placeRowFromMetrics(outputGroup, outputMetrics, processX, outputRowY);
@@ -1525,28 +1905,33 @@ const autoArrangeNodes = () => {
         const procX = processNode.position.x + procSize.width / 2;
         const procY = processNode.position.y + procSize.height / 2;
 
-        const procOutputs = outputGroups.get(processNode as ProcessNode) || [];
+        const procOutputs = sortByProcessPort(outputGroups.get(processNode as ProcessNode) || [], processNode, false);
         const procOutputsMetrics = getRowMetrics(procOutputs);
         const procOutputY = procY + procSize.height / 2 + offsetFromProcess;
         placeRowFromMetrics(procOutputs, procOutputsMetrics, procX, procOutputY);
 
-        const procInputs = inputGroups.get(processNode as ProcessNode) || [];
+        const procInputs = sortByProcessPort(inputGroups.get(processNode as ProcessNode) || [], processNode, true);
         const procInputsMetrics = getRowMetrics(procInputs);
         const procInputY = procY - procSize.height / 2 - offsetFromProcess - procInputsMetrics.maxHeight;
         placeRowFromMetrics(procInputs, procInputsMetrics, procX, procInputY);
       });
     }
 
-    const maxRowRight = Math.max(
-      processX + inputMetrics.totalWidth / 2,
-      processX + outputMetrics.totalWidth / 2,
-      processX + processRect.width / 2
+    const orderedPortraitMechanisms = sortByProcessPort(mechanisms, mainProcess, true);
+    const portraitMechWidth = Math.max(
+      148,
+      ...orderedPortraitMechanisms.map((node) => getNodeSize(node, { width: 160, height: 48 }).width)
     );
-    const mechanismX = maxRowRight + mechanismGap;
+    const processLeft = mainProcess ? mainProcess.position.x : centerX - processRect.width / 2;
+    /* Feeders sit on the left so the arrow into the process runs left-to-right. */
+    const mechanismX = processLeft - mechanismGap - portraitMechWidth;
 
     // Normalise mechanism column: give energy/gas/water the same width as the
     // widest sibling so the column stays visually uniform in portrait mode.
-    if (mechanisms.length > 0) {
+    // Skipped while a mechanism is focused (expanded): the focused node's
+    // larger width must not inflate its compact siblings.
+    const anyMechanismExpanded = mechanisms.some((n: any) => n.id === expandedNodeId.value);
+    if (mechanisms.length > 0 && !anyMechanismExpanded) {
       const mechWidths = mechanisms.map((n) => getNodeSize(n, { width: 200, height: 120 }).width);
       const maxMechWidth = Math.max(...mechWidths);
       mechanisms.forEach((n) => {
@@ -1557,7 +1942,7 @@ const autoArrangeNodes = () => {
       });
     }
 
-    placeColumnRight(mechanisms, mechanismX, processY);
+    placeColumnRight(orderedPortraitMechanisms, mechanismX, processY);
 
     if (debugEnabled) {
       console.groupEnd();
@@ -1635,7 +2020,7 @@ const autoArrangeNodes = () => {
 
   let inputsBottom = -Infinity;
   inputGroups.forEach((group, ownerProcess) => {
-    const result = placeLeftOfProcess(ownerProcess, group);
+    const result = placeLeftOfProcess(ownerProcess, sortByProcessPort(group, ownerProcess, true));
     inputsBottom = Math.max(inputsBottom, result.bottom);
   });
 
@@ -1676,12 +2061,13 @@ const autoArrangeNodes = () => {
   let outputColumnRight = processRight;
   let outputsBottom = -Infinity;
   outputGroups.forEach((group, ownerProcess) => {
-    const result = placeRightOfProcess(ownerProcess, group);
+    const result = placeRightOfProcess(ownerProcess, sortByProcessPort(group, ownerProcess, false));
     outputColumnRight = Math.max(outputColumnRight, result.maxRight);
     outputsBottom = Math.max(outputsBottom, result.bottom);
   });
 
-  const mechSizes = mechanisms.map((node) => getNodeSize(node, { width: 200, height: 120 }));
+  const orderedMechanisms = sortByProcessPort(mechanisms, primaryProcess, true);
+  const mechSizes = orderedMechanisms.map((node) => getNodeSize(node, { width: 200, height: 120 }));
   const totalMechWidth = mechSizes.reduce((sum, size) => sum + size.width, 0) + Math.max(0, mechanisms.length - 1) * mechanismGap;
   let currentX = centerX - totalMechWidth / 2;
   const safeInputsBottom = Number.isFinite(inputsBottom) ? inputsBottom : processBottom;
@@ -1689,7 +2075,7 @@ const autoArrangeNodes = () => {
   const bottomRowTarget = Math.max(safeInputsBottom, safeOutputsBottom) + 10;
   const bottomRowY = Math.max(processBottom + 20, bottomRowTarget);
 
-  mechanisms.forEach((node, index) => {
+  orderedMechanisms.forEach((node, index) => {
     const size = mechSizes[index]!;
     const x = currentX;
     const y = bottomRowY;
@@ -1786,6 +2172,11 @@ onMounted(() => {
       setTimeout(() => autoArrangeNodes(), 50);
     }
     nextTick(() => refreshConnectionCoords());
+    /* Fit the whole map on screen (React-Flow fitView pattern) */
+    setTimeout(() => {
+      const fit = computeFitView();
+      if (fit) animateViewTo(fit.scale, fit.cx, fit.cy);
+    }, 350);
     return;
   }
 
@@ -1878,10 +2269,16 @@ onMounted(() => {
   setTimeout(() => autoArrangeNodes(), 100);
   setTimeout(() => autoArrangeNodes(), 500);
   setTimeout(() => refreshConnectionCoords(), 200);
+  /* Fit the whole map on screen (React-Flow fitView pattern) */
+  setTimeout(() => {
+    const fit = computeFitView();
+    if (fit) animateViewTo(fit.scale, fit.cx, fit.cy);
+  }, 350);
   setTimeout(() => logGraphState("mounted-after"), 600);
 });
 
 onUnmounted(() => {
+  window.removeEventListener("tm-open-node", onOpenNode);
   if (markerObserver) {
     markerObserver.disconnect();
     markerObserver = null;
@@ -1897,9 +2294,67 @@ watch(
     refreshConnectionCoords();
   }
 );
+
+/* Mobile focus mode upkeep:
+   - newly added nodes (spawn buttons, LCA chain builder, loaded flows) get
+     compact widths automatically
+   - if the focused node gets deleted, fall back to all-compact view */
+watch(
+  () => baklava.displayedGraph.nodes.map((n) => n.id).join("|"),
+  () => {
+    if (expandedNodeId.value && !baklava.displayedGraph.findNodeById(expandedNodeId.value)) {
+      expandedNodeId.value = null;
+    }
+    normalizeNodeWidths();
+  }
+);
+
+/* Any node position change (dragging, auto-arrange, focus gathering) makes
+   the custom edges re-anchor to the live port DOM. Raw (unrounded) values:
+   the arrange can reproduce identical rounded positions, which would hide
+   the mutation and leave stale endpoints (measured as ~120px detach). */
+watch(
+  () =>
+    baklava.displayedGraph.nodes
+      .map((n: any) => `${n.position.x}:${n.position.y}`)
+      .join("|") + `|${baklava.displayedGraph.scaling}|${baklava.displayedGraph.panning.x}|${baklava.displayedGraph.panning.y}`,
+  () => {
+    connectionVersion.value += 1;
+    requestAnimationFrame(markOffscreenNodes);
+  }
+);
+
+const markOffscreenNodes = () => {
+  const editor = document.querySelector(".baklava-editor");
+  if (!editor) return;
+  const er = editor.getBoundingClientRect();
+  document.querySelectorAll(".baklava-node").forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    const outside =
+      rect.right < er.left + 8 ||
+      rect.left > er.right - 8 ||
+      rect.bottom < er.top + 8 ||
+      rect.top > er.bottom - 8;
+    el.classList.toggle("tm-offscreen", outside);
+  });
+};
+
+const onOpenNode = (event: Event) => {
+  const id = (event as CustomEvent<string>).detail;
+  if (id) setExpanded(id);
+};
+
+onMounted(() => {
+  window.addEventListener("tm-open-node", onOpenNode);
+});
 </script>
 <template>
-  <div class="editor-shell">
+  <div
+    class="editor-shell"
+    @pointerdown.capture="handleBackgroundPointerDown"
+    @pointerup="handleBackgroundPointerUp"
+    @pointercancel="clearBackgroundDown"
+  >
     <div v-if="showInstructions" class="instructions-overlay">
       <div class="instructions-panel">
         <button class="close-btn" @click="showInstructions = false">✕</button>
@@ -1939,6 +2394,15 @@ watch(
             <li>Portrait / mobile: layout switches to vertical automatically</li>
           </ul>
         </div>
+        <div class="instruction-section">
+          <h3>Mobile Focus Mode</h3>
+          <ul>
+            <li>All nodes are shown as <strong>compact chips</strong> to save space</li>
+            <li><strong>Tap a chip</strong> to expand it, center the view on it and pull its connected nodes close — lines stay short</li>
+            <li>Tap the empty canvas (or tap it again) to collapse and restore the full layout</li>
+            <li>Drag a chip to move it; drag from a dot to connect</li>
+          </ul>
+        </div>
         <button class="got-it-btn" @click="showInstructions = false">Got it!</button>
       </div>
     </div>
@@ -1969,6 +2433,12 @@ watch(
       <span v-if="saveStatus" class="save-status">{{ saveStatus }}</span>
     </div>
     <div v-if="saveError" class="save-error">{{ saveError }}</div>
+    <div class="color-legend" aria-label="Node color legend">
+      <span v-for="item in colorLegend" :key="item.label" class="legend-item">
+        <span class="legend-swatch" :style="{ background: item.color, borderColor: item.border }"></span>
+        {{ item.label }}
+      </span>
+    </div>
     <button v-if="false" class="arrange-btn" @click="handleAutoArrange" title="Auto-arrange nodes">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="3" y="3" width="7" height="7" />
@@ -2001,8 +2471,17 @@ watch(
               <div
                 class="tm-node-drag-surface"
                 @pointerdown="(event) => handleNodePointerDown(event as PointerEvent, node, onStartDrag, onSelect)"
+                @pointerup="handleNodePointerUp"
+                @pointercancel="clearTapDown"
               >
+                <CompactNodeVue
+                  v-if="node.id !== expandedNodeId"
+                  :node="node"
+                  :selected="selected"
+                  :view-model="baklava"
+                />
                 <Idef0Node
+                  v-else
                   :node="node"
                   :on-add-input="() => addInputPort(node as ProcessNode)"
                   :on-add-output="() => addOutputPort(node as ProcessNode)"
@@ -2028,8 +2507,17 @@ watch(
               <div
                 class="tm-node-drag-surface"
                 @pointerdown="(event) => handleNodePointerDown(event as PointerEvent, node, onStartDrag, onSelect)"
+                @pointerup="handleNodePointerUp"
+                @pointercancel="clearTapDown"
               >
+                <CompactNodeVue
+                  v-if="node.id !== expandedNodeId"
+                  :node="node"
+                  :selected="selected"
+                  :view-model="baklava"
+                />
                 <ResourceNodeVue
+                  v-else
                   :node="node"
                   :on-delete="() => deleteNode(node as ResourceNode)"
                   :on-output-connector="resourceHasRightSpawn(node) ? undefined : (intf) => addProcessFromOutput(node as ResourceNode, intf)"
@@ -2050,6 +2538,21 @@ watch(
             :on-select="(event?: any) => onSelect(event)"
           />
         </template>
+      </template>
+      <template #connection="{ connection }">
+        <TmConnection
+          :connection="connection"
+          :scaling="baklava.displayedGraph.scaling"
+          :pan-x="baklava.displayedGraph.panning.x"
+          :pan-y="baklava.displayedGraph.panning.y"
+          :version="connectionVersion"
+        />
+      </template>
+      <template #temporaryConnection="{ temporaryConnection }">
+        <TmTempConnection
+          v-if="temporaryConnection"
+          :temporary-connection="temporaryConnection"
+        />
       </template>
     </BaklavaEditor>
 
@@ -2294,6 +2797,85 @@ watch(
   color: hsl(var(--destructive));
   font-size: 12px;
   z-index: 1000;
+}
+
+.edge-indicators {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1100;
+}
+
+.edge-chip {
+  position: fixed;
+  pointer-events: auto;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid hsl(var(--primary));
+  background: #fff;
+  color: hsl(160 30% 12%);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  z-index: 1100;
+  text-align: left;
+}
+
+.edge-chip-title,
+.edge-chip-values {
+  max-width: 160px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.25;
+}
+
+.edge-chip-title {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.edge-chip-values {
+  font-size: 9px;
+  color: hsl(160 18% 28%);
+}
+
+.color-legend {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: min(92vw, 420px);
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: hsl(160 22% 12% / 0.88);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid;
+  flex-shrink: 0;
 }
 
 
